@@ -58,8 +58,8 @@ export function WhatsModified() {
                 syllable before it (一点儿).
               </li>
               <li>
-                <b>Long or not</b> is told by how the word is said, from the dictionary: 学校, 東京, お母さん and 行こう are long; 思う, いい, かわいい and 子牛 are not; えい is long in a Sino-Japanese word (先生, 綺麗)
-                but not in 手入れ. Speak uses the same judgement. Before the dictionary has loaded, the spelling decides.
+                <b>Long or not</b> is told by how the word is said, from the dictionary: 学校, 東京, お母さん and 行こう are long; 思う, いい, かわいい and 子牛 are not; えい is long inside one kanji's reading (先生,
+                綺麗, お礼) but not across two (毛糸 け+いと, 手入れ), which kanji read えい coming from Unicode's Unihan database. Speak uses the same judgement. Before the dictionary has loaded, the spelling decides.
               </li>
               <li>English in Korean, Japanese or Chinese text is read as English: an English sentence as English speech, an English word inside a sentence with its own sounds and stress.</li>
               <li>With EN chosen, text that is mostly Hangul, kana or Chinese characters is read in its own language.</li>

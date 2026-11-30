@@ -60,11 +60,15 @@ describe("with the dictionary: long or not as the word is said", () => {
     expect(notes("子牛")).toEqual(["こ", "う", "し"]);
   });
 
-  test("えい is long in a Sino-Japanese word (先生 綺麗 時計), not in 手入れ", () => {
+  test("えい is long inside one kanji's reading (先生 綺麗 時計 お礼 丁寧), not across two (毛糸 手入れ 目医者)", () => {
     expect(notes("先生")).toEqual(["せん", "せい"]);
     expect(notes("綺麗")).toEqual(["き", "れい"]);
     expect(notes("時計")).toEqual(["と", "けい"]);
+    expect(notes("お礼")).toEqual(["お", "れい"]);
+    expect(notes("丁寧")).toEqual(["てい", "ねい"]);
+    expect(notes("毛糸")).toEqual(["け", "い", "と"]);
     expect(notes("手入れ")).toEqual(["て", "い", "れ"]);
+    expect(notes("目医者")).toEqual(["め", "い", "しゃ"]);
   });
 
   test("kana-only words the dictionary splits by guesswork keep the spelling's long vowels", () => {

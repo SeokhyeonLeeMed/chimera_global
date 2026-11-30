@@ -19,8 +19,10 @@ published at <https://seokhyeonleemed.github.io/chimera_global/>.** What it chan
 - Japanese is sung a syllable to a note: a long vowel, ん and っ join the mora before them (とう, かん,
   がっ) and the い of a long えい glides on the same note (せい); ` - ` between words holds a syllable
   over more notes, a hyphen inside a word (おも-う) splits it (`joinMorae` in `src/ui/langs.ts`).
-  Whether a vowel is long comes from the dictionary's pronunciation (学校 long, 思う いい 子牛 not; えい
-  long in Sino-Japanese words, not in 手入れ; kana-only guesses fall back to the spelling), for Speak too.
+  Whether a vowel is long comes from the dictionary's pronunciation (学校 long, 思う いい 子牛 not;
+  kana-only guesses fall back to the spelling), for Speak too. えい is long inside one kanji's reading
+  (先生 お礼), not across two (毛糸 け+いと): which kanji read which えい is a table made from the
+  Unicode Han Database (`tools/gen-ei-kanji.ts` → `src/ui/eiKanji.generated.ts`, Unicode License v3).
 - English inside Korean, Japanese or Chinese text is read as English: a mostly English sentence as
   English speech (as EN says it), an English word inside a sentence with its own sounds, the English
   duration rules and its stressed syllable raised.
@@ -159,5 +161,6 @@ Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md). Agents: see [AGENTS.md](AG
 
 [MIT](LICENSE). Bundled third-party files keep their own licenses: the CMU Pronouncing
 Dictionary ([public/data/CMUDICT-LICENSE.txt](public/data/CMUDICT-LICENSE.txt)), the fonts
-([public/fonts/](public/fonts/)) and the body rig's mesh (CC0, MakeHuman and MPFB2:
+([public/fonts/](public/fonts/)), kuromoji and IPADIC (copied into `public/kuromoji/` with their
+licenses at build time), the えい table from Unicode's Unihan (`src/ui/eiKanji.generated.ts`) and the body rig's mesh (CC0, MakeHuman and MPFB2:
 [docs/rig.md](docs/rig.md#provenance)).

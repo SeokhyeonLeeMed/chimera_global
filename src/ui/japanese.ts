@@ -6,6 +6,8 @@
  * kana are read as typed and kanji are left out.
  */
 
+import { EI_KANJI } from "./eiKanji.generated.ts";
+
 interface Token {
   surface_form: string;
   /** part of speech: 名詞 動詞 助詞 助動詞 記号 … */
@@ -84,6 +86,11 @@ function startsPhrase(t: Token, prev: Token | undefined): boolean {
 
 const cache = new Map<string, string>();
 
+/** the e-row kana an えい's kanji may be read with: its own, and its voiced or plain twin (rendaku) */
+const E_TWINS: Record<string, string> = { け: "けげ", げ: "けげ", せ: "せぜ", ぜ: "せぜ", て: "てで", で: "てで", へ: "へべぺ", べ: "へべぺ", ぺ: "へべぺ" };
+/** Whether one of these kanji is read as this e-row kana + い (先生: 生 せい; 毛糸: neither 毛 nor 糸 けい). */
+const readsEi = (kanji: string, mora: string) => [...(E_TWINS[mora] ?? mora)].some((m) => [...kanji].some((k) => EI_KANJI[m]?.includes(k)));
+
 /** each kana's vowel (hiragana; small kana too: きょ ends in o) */
 const VOWEL_OF: Record<string, string> = {};
 for (const [v, row] of [
@@ -105,18 +112,21 @@ const hira1 = (c: string) => (c >= "ァ" && c <= "ヶ" ? String.fromCharCode(c.c
  * う after an o, as long. Where that is wrong a hyphen gives the kana its own mora (おも-う). えい
  * in a Sino-Japanese word is long too (先生 センセー, 綺麗, 映画), as most speakers say it, though the
  * dictionary writes イ: said (Speak) as a long e; sung, the い stays written and the note glides
- * into it (src/ui/langs.ts joins it). Not in a native word that mixes kanji and kana (手入れ
- * て+いれ), nor across two words: a hyphen keeps those apart.
+ * into it (src/ui/langs.ts joins it). It is long only inside one kanji's reading: a kanji of the
+ * word is read as that えい (生 せい, 計 けい, 礼 れい; the Unihan table in eiKanji.generated.ts),
+ * so not 毛糸 (け + いと), 手入れ (て + いれ) or 目医者 (め + いしゃ), nor across two words: a hyphen
+ * keeps those apart. A noun in kana has no kanji to ask, and is taken as Sino-Japanese (せんせい).
  * In kana-only text the dictionary's split is a guess (とうきょう came out 副詞 とう + 今日, ゆうき as
  * 結う + き), so its "not long" is believed only for an adjective (いい, かわいい) or a verb or noun of
  * three morae or more (おもう); between two kana pieces the spelling rules decide, and next to
  * kanji the split is a word's edge (子 + 牛). The volitional う and よう (行こう, しましょう) are long.
  * `said`: the token's pronunciation, mora for mora with `kana` (else the spelling rules decide).
- * `t`: what the token says of itself: `ei` えい inside it is long, `short` its "not long" is to be
- * believed, `edge` its start is a word's edge, `kanji` it has kanji. `state`: the vowel of the mora
- * before and whether the token before had kanji, inside one word of the front end's (v null: none).
+ * `t`: what the token says of itself: `ei(mora)` whether mora + い inside it is long, `short` its
+ * "not long" is to be believed, `edge` its start is a word's edge, `kanji` it has kanji. `state`: the
+ * vowel and kana of the mora before and whether the token before had kanji, inside one word of the
+ * front end's (v null: none).
  */
-function markLong(kana: string, said: string | undefined, spoken: boolean, t: { ei: boolean; short: boolean; edge: boolean; kanji: boolean }, state: { v: string | null; kanji: boolean }): string {
+function markLong(kana: string, said: string | undefined, spoken: boolean, t: { ei: (mora: string) => boolean; short: boolean; edge: boolean; kanji: boolean }, state: { v: string | null; mora: string; kanji: boolean }): string {
   const ref = said && said.length === kana.length && t.short ? said : undefined;
   let out = "";
   for (let j = 0; j < kana.length; j++) {
@@ -130,7 +140,7 @@ function markLong(kana: string, said: string | undefined, spoken: boolean, t: { 
       const merges = state.v === v || (v === "u" && state.v === "o");
       if (merges && !long) out += "-";
       else if (v === "i" && state.v === "e") {
-        if (j === 0 || !t.ei) out += "-";
+        if (j === 0 || !t.ei(state.mora)) out += "-";
         else if (spoken) {
           out += "ー";
           continue;
@@ -140,6 +150,7 @@ function markLong(kana: string, said: string | undefined, spoken: boolean, t: { 
     out += c;
     if (h === "ー") continue;
     state.v = h === "ん" || h === "っ" ? null : (v ?? null);
+    state.mora = h;
   }
   state.kanji = t.kanji;
   return out;
@@ -158,7 +169,7 @@ export function toKana(text: string, spoken: boolean): string {
   let out = "";
   let prev: Token | undefined;
   /** the vowel of the mora before, inside one word of the front end's */
-  const state: { v: string | null; kanji: boolean } = { v: null, kanji: false };
+  const state: { v: string | null; mora: string; kanji: boolean } = { v: null, mora: "", kanji: false };
   for (const t of tokenizer.tokenize(text)) {
     const s = t.surface_form;
     if (!hasJapanese(s)) {
@@ -185,8 +196,8 @@ export function toKana(text: string, spoken: boolean): string {
     const kanji = hasKanji(s);
     const morae = s.replace(/[ゃゅょぁぃぅぇぉャュョァィゥェォ]/gu, "").length;
     out += markLong(kana, said, spoken, {
-      // えい is long in a Sino-Japanese word: a noun written all in kanji or all in kana (先生, せんせい), not 手入れ
-      ei: t.pos === "名詞" && (/^[\u3400-\u9fff\uf900-\ufaff々]+$/u.test(s) || !kanji),
+      // えい is long inside one kanji's reading (先生 綺麗 お礼, not 毛糸 手入れ); a noun in kana is taken as Sino-Japanese
+      ei: (mora) => (kanji ? t.pos !== "動詞" && t.pos !== "助動詞" && readsEi(s, mora) : t.pos === "名詞"),
       short: t.pos !== "助動詞" && (kanji || t.pos === "形容詞" || ((t.pos === "動詞" || t.pos === "名詞") && morae >= 3)),
       edge: t.pos !== "助動詞",
       kanji,
