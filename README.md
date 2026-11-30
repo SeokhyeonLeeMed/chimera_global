@@ -1,4 +1,27 @@
-# CHIMERA
+# CHIMERA (chimera_global)
+
+**A modified copy of [CHIMERA](https://github.com/jamesondh/chimera-vocal-synth) by Jameson Hodge (MIT),
+published at <https://seokhyeonleemed.github.io/chimera_global/>.** What it changes:
+
+- **Play, Speak and Sing only** (Bestiary and Beatbox are hidden; their code is still here).
+- **Korean, Japanese and Chinese** in Speak and Sing, chosen with KO / JA / ZH beside EN / TR.
+  - Speak reads them through the engine's own front ends (Hangul rules, kana, the Mandarin lexicon,
+    which now also hands out each syllable's tone) and times and pitches them as speech
+    (`src/ui/cjkSpeech.ts`): Korean syllable timing with Seoul accentual phrases, Japanese mora timing
+    with phrase-initial rises and devoiced vowels, Mandarin's four tones and the neutral tone.
+  - Japanese kanji are read as Japanese (not Mandarin) through kuromoji and IPADIC
+    (`src/ui/japanese.ts`), fetched (17 MB) only when Japanese is chosen; particles は and へ are read
+    wa and e. Japanese speech has no accent dictionary: every phrase is said unaccented.
+- **Keys labelled**: the fixed keyboard shows the computer key that plays each key, and its note.
+- **A scrolling keyboard** for phones and tablets (Keys → Scroll): big keys, a strip above them to
+  move along the range (C1–C7), a finger sliding across keys plays each one; the computer keyboard
+  doesn't play it. Touch screens open on it.
+- Builds for a sub-path (`CHIMERA_PAGES=chimera_global`) and deploys to GitHub Pages with
+  `tools/deploy-pages.sh` (the `gh-pages` branch). The original's CI workflows are removed.
+
+Everything below is the original README.
+
+---
 
 A physical-modeling voice synthesizer in the browser. Every sound comes from a simulated
 airway (lungs, vocal folds or syrinx, a branched vocal tract, lips, nose), not from samples.
