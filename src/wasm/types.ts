@@ -231,6 +231,8 @@ export interface Syllable {
   voiceLag?: number;
   /** in a song the consonants before this syllable's vowel take at most this share of the time since the vowel before, shortening in proportion. Unset: they keep their lengths */
   onsetShare?: number;
+  /** the lexical tone, after sandhi, as a tone language's front end reads it (Mandarin: 1-4, 5 neutral); sung notes ignore it, speech draws it */
+  tone?: number;
 }
 
 /** A bend of the pitch inside a sung note: `st` semitones, at its vowel's start or end, over `len` of the vowel (at most `max` s). */

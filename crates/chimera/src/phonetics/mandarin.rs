@@ -390,6 +390,7 @@ pub fn pinyin_syllable(py: &str, text: &str) -> Option<Syllable> {
         closing: Some(CLOSING),
         voice_lag: initial(ini).and_then(|(ipa, aspirated)| voice_lag(ipa, aspirated)),
         onset_share: Some(ONSET_SHARE),
+        tone: Some(t),
         ..Default::default()
     })
 }

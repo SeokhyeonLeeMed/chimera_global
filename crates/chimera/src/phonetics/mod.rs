@@ -157,6 +157,10 @@ pub struct Syllable {
     /// down to its floor
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub onset_share: Option<f64>,
+    /// the syllable's lexical tone, after sandhi, as a tone language's front end reads it
+    /// (Mandarin: 1-4, 5 neutral). Nothing sings it (a song follows its melody); speech draws it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tone: Option<u8>,
 }
 
 /// Which end of its sung vowel a pitch bend sits at.
