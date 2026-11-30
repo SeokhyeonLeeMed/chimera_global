@@ -43,10 +43,34 @@ export function readingLang(text: string, lang: TextLang): TextLang {
 /** Lyrics → sung syllables, Japanese kanji read as Japanese when the text is read as Japanese. */
 export function readLyrics(text: string, lang: TextLang): Syllable[] {
   if (readingLang(text, lang) === "ja" && hasJapanese(text)) {
-    const kana = toKana(text, false);
-    return joinMorae(lyricsToSyllables(kana, engineLang(lang)), kana);
+    const { kana, apart } = ownNotes(toKana(text, false));
+    return joinMorae(lyricsToSyllables(kana, engineLang(lang)), kana, apart);
   }
   return lyricsToSyllables(text, engineLang(lang));
+}
+
+const NQ = "んっンッﾝｯ";
+
+/**
+ * ` - ` right after ん or っ gives it a note of its own (かん - , がっ - こう) instead of holding the
+ * syllable on: the mark is taken out, so the front end reads the word whole (ん before ぱ is [m], っ
+ * holds the k after it), and the ん or っ is kept apart (its index in the returned kana). A second
+ * ` - ` still holds what is sounding.
+ */
+function ownNotes(raw: string): { kana: string; apart: Set<number> } {
+  const apart = new Set<number>();
+  let kana = "";
+  for (let i = 0; i < raw.length; i++) {
+    kana += raw[i];
+    if (!NQ.includes(raw[i])) continue;
+    const mark = raw.slice(i + 1).match(/^\s+[-~](\s+|$)/);
+    if (!mark) continue;
+    apart.add(kana.length - 1);
+    // the space after it goes too (the word is read whole), unless another mark follows: it holds on
+    const next = raw.slice(i + 1 + mark[0].length);
+    i += /^[-~](\s|$)/.test(next) ? mark[0].length - mark[1].length : mark[0].length;
+  }
+  return { kana, apart };
 }
 
 const isN = (t: string) => t === "ん" || t === "ン" || t === "ﾝ";
@@ -58,9 +82,10 @@ const isI = (t: string) => t === "い" || t === "イ" || t === "ｲ";
  * かん, がっ), and so does the い of a long えい, the note gliding into it (せい). The front end
  * gives each mora a note, as Japanese singing counts; here they are joined, and ` - ` between words
  * holds a syllable over more notes, as in any language. A hyphen in a word (おも-う, か-ん) keeps
- * the mora after it a note of its own. `kana` is what the front end read: it says where the hyphens are.
+ * the mora after it a note of its own, and so does ` - ` after ん or っ (`apart`, from ownNotes).
+ * `kana` is what the front end read: it says where the hyphens are.
  */
-export function joinMorae(syls: Syllable[], kana: string): Syllable[] {
+export function joinMorae(syls: Syllable[], kana: string, apart = new Set<number>()): Syllable[] {
   const out: Syllable[] = [];
   let pos = 0;
   for (const s of syls) {
@@ -73,13 +98,13 @@ export function joinMorae(syls: Syllable[], kana: string): Syllable[] {
     }
     const at = kana.indexOf(s.text, pos);
     if (at >= 0) pos = at + s.text.length;
-    const apart = at > 0 && kana[at - 1] === "-";
+    const own = (at > 0 && kana[at - 1] === "-") || apart.has(at);
     const join = (nucleus?: string) => {
       const j: Syllable = { ...prev, text: prev.text + s.text, wordEnd: s.wordEnd, phraseEnd: prev.phraseEnd || s.phraseEnd };
       if (nucleus) j.nucleus = { ...prev.nucleus, ipa: nucleus };
       out[out.length - 1] = j;
     };
-    if (prev && !prev.wordEnd && !(prev.melisma && prev.text === "~") && !apart) {
+    if (prev && !prev.wordEnd && !(prev.melisma && prev.text === "~") && !own) {
       // a long vowel (and っ's note before a consonant): the vowel before goes on
       if (s.melisma) {
         join();

@@ -54,7 +54,8 @@ export function WhatsModified() {
               </li>
               <li>
                 <b>Japanese is sung a syllable to a note</b>, not a mora to a note: a long vowel, ん and っ join the mora before them (とう, かん, がっ), and the い of a long えい glides on the same note (せい).
-                To hold a syllable over more notes, put <code>-</code> between words (とう - きょう); a hyphen inside a word gives the mora after it a note of its own (おも-う). Mandarin's 儿 already joined the
+                To hold a syllable over more notes, put <code>-</code> between words (とう - きょう); a hyphen inside a word gives the mora after it a note of its own (おも-う),
+                and <code>-</code> right after ん or っ gives it its own note (かん - ぱい, がっ - こう). Mandarin's 儿 already joined the
                 syllable before it (一点儿).
               </li>
               <li>

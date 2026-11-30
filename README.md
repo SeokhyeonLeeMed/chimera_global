@@ -18,7 +18,8 @@ published at <https://seokhyeonleemed.github.io/chimera_global/>.** What it chan
   doesn't play it. Touch screens open on it.
 - Japanese is sung a syllable to a note: a long vowel, ん and っ join the mora before them (とう, かん,
   がっ) and the い of a long えい glides on the same note (せい); ` - ` between words holds a syllable
-  over more notes, a hyphen inside a word (おも-う) splits it (`joinMorae` in `src/ui/langs.ts`).
+  over more notes, a hyphen inside a word (おも-う) splits it, and ` - ` right after ん or っ gives it
+  a note of its own (かん - ぱい, がっ - こう; `joinMorae` in `src/ui/langs.ts`).
   Whether a vowel is long comes from the dictionary's pronunciation (学校 long, 思う いい 子牛 not;
   kana-only guesses fall back to the spelling), for Speak too. えい is long inside one kanji's reading
   (先生 お礼), not across two (毛糸 け+いと): which kanji read which えい is a table made from the

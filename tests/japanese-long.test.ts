@@ -19,15 +19,30 @@ describe("without the dictionary: the spelling rules, a syllable to a note", () 
     expect(notes("かんぱい")).toEqual(["かん", "ぱ", "い"]);
     expect(notes("ラーメン")).toEqual(["ラー", "メン"]);
     expect(notes("あっ")).toEqual(["あっ"]);
-    const held = readLyrics("ラーメン - ", "ja");
-    expect(held.map((s) => s.text)).toEqual(["ラー", "メン", "~"]);
-    expect(held[2].melisma).toBe(true);
-    expect(held[2].nucleus.ipa).toBe(held[1].nucleus.ipa); // メン's vowel goes on, not ン's hum
+    const held = readLyrics("とう - きょう", "ja");
+    expect(held.map((s) => s.text)).toEqual(["とう", "~", "きょう"]);
+    expect(held[1].melisma).toBe(true);
+    expect(held[1].nucleus.ipa).toBe(held[0].nucleus.ipa); // とう's o goes on
   });
 
   test("a hyphen in a word keeps the mora after it a note of its own", () => {
     expect(notes("おも-う")).toEqual(["お", "も", "う"]);
     expect(notes("か-ん")).toEqual(["か", "ん"]);
+  });
+
+  test("` - ` after ん or っ gives it a note of its own, the word read whole", () => {
+    expect(notes("かん - ")).toEqual(["か", "ん"]);
+    const kanpai = readLyrics("かん - ぱい", "ja");
+    expect(kanpai.map((x) => x.text)).toEqual(["か", "ん", "ぱ", "い"]);
+    expect(kanpai[1].nucleus.ipa).toBe("m"); // the hum of ん before p, as in かんぱい
+    const gakkou = readLyrics("がっ - こう", "ja");
+    expect(gakkou.map((x) => x.text)).toEqual(["が", "っ", "こう"]);
+    expect(gakkou[1].melisma).toBe(true); // the vowel goes on into っ's note
+    expect(gakkou[2].onset[0].dur!).toBeGreaterThan(0.3); // and the k after it is held
+    // a second mark holds what is sounding: ん's hum
+    const held = readLyrics("かん - - ", "ja");
+    expect(held.map((x) => x.text)).toEqual(["か", "ん", "~"]);
+    expect(held[2].nucleus.ipa).toBe(held[1].nucleus.ipa);
   });
 
   test("the い of えい joins as a glide on one note", () => {
