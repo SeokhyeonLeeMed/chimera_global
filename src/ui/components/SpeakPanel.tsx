@@ -4,7 +4,8 @@ import { useStore } from "../store.ts";
 import { useSing } from "../singing.ts";
 import { speakText, speakPhrases, stopSpeaking, onPlan, currentPlan, spokenWordNow, speakingNow, useSpeech } from "../speech.ts";
 import { mouthWords } from "../mouthWords.ts";
-import { tokenizeIpa, type Lang } from "../../wasm/engine.ts";
+import { tokenizeIpa } from "../../wasm/engine.ts";
+import type { TextLang } from "../langs.ts";
 import { Menu, Slider } from "./Controls.tsx";
 import { Chip, Screen } from "./Screen.tsx";
 import { LangPick } from "./LangPick.tsx";
@@ -17,9 +18,12 @@ import { V } from "../colors.ts";
 import { engine } from "../../audio/AudioEngine.ts";
 import { inPlugin } from "../../audio/pluginBridge.ts";
 
-const EXAMPLES: Record<Lang, string[]> = {
+const EXAMPLES: Record<TextLang, string[]> = {
   en: ["Hello. Can you hear me?", "She sells sea shells by the sea shore.", "Every sound here is air moving through a throat.", "The quick brown fox jumps over the lazy dog."],
   tr: ["Merhaba, nasılsın?", "Bugün hava çok güzel.", "Türkçe konuşabiliyor musun?", "Şu köşe yaz köşesi, şu köşe kış köşesi."],
+  ko: ["안녕하세요. 만나서 반갑습니다.", "오늘 날씨가 정말 좋네요.", "이 소리는 모두 목을 지나가는 공기예요.", "지금 제 목소리가 들리세요?", "간장 공장 공장장은 강 공장장이다."],
+  ja: ["こんにちは。はじめまして。", "今日はいい天気ですね。", "この音はすべて、喉を通る空気です。", "私の声が聞こえますか？", "東京特許許可局。"],
+  zh: ["你好，很高兴认识你。", "今天天气很好。", "这里的每个声音都是穿过喉咙的空气。", "你能听到我的声音吗？", "四是四，十是十。"],
 };
 
 // IPA pulmonic consonant chart (rows = manner, columns = place); empty cells are null
@@ -204,7 +208,7 @@ export function SpeakRight() {
 
   const press = () => (speaking ? stopSpeaking() : void speak());
   // another language reads the words: an example of the old one gives way to the new one's first
-  const pickLang = (l: Lang) => {
+  const pickLang = (l: TextLang) => {
     if (l === lang && !ipa) return;
     if (l !== lang && EXAMPLES[lang].includes(text)) setText(EXAMPLES[l][0]);
     setLang(l);

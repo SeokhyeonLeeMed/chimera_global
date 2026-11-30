@@ -5,13 +5,16 @@
 import { create } from "zustand";
 import { inPlugin } from "../audio/pluginBridge.ts";
 import type { BodyMix } from "../wasm/types.ts";
-import { EnglishG2P, MandarinLexicon, turkishPhrases, type Lang, type Phrase } from "../wasm/engine.ts";
+import { EnglishG2P, MandarinLexicon, hasHan, turkishPhrases, type Phrase } from "../wasm/engine.ts";
 import { tokenizeIpa } from "../wasm/engine.ts";
 import { planPhrases, type Plan, type Segment } from "../wasm/engine.ts";
 import { engine } from "../audio/AudioEngine.ts";
 import type { Gesture } from "../wasm/types.ts";
 import { ipaPhraseTexts } from "./skipped.ts";
 import { wordSpans, type WordSpan } from "./words.ts";
+import { readingLang, type TextLang } from "./langs.ts";
+import { cjkSpeech, isCjk } from "./cjkSpeech.ts";
+import { hasJapanese, loadJapanese } from "./japanese.ts";
 
 export const g2p = new EnglishG2P();
 /** the Mandarin front end's lexicon, loaded when lyrics first have Han characters */
@@ -83,8 +86,10 @@ export function transcribe(phrases: { segments: Segment[]; intonation?: string }
   return phrases.map((p) => p.segments.map((s) => (s.stress === 1 ? "ˈ" : s.stress === 2 ? "ˌ" : "") + s.ipa + (s.wordEnd ? " " : "")).join("").trim() + (p.intonation === "question" ? "?" : "")).join(" | ");
 }
 
-export function speakPhrases(phrases: { segments: Segment[]; intonation?: "statement" | "question" | "flat"; pause?: number; words?: string[] }[], o: { body: BodyMix; rate: number; f0: number; englishSpeech?: boolean }): SpokenPlan {
-  const plan = planPhrases(phrases, { ...o, t0: 0 });
+/** `shape`: a last change to the plan before it is sent (Korean, Japanese and Mandarin draw their own pitch). */
+export function speakPhrases(phrases: { segments: Segment[]; intonation?: "statement" | "question" | "flat"; pause?: number; words?: string[] }[], o: { body: BodyMix; rate: number; f0: number; englishSpeech?: boolean }, shape?: (plan: Plan) => Plan): SpokenPlan {
+  const planned = planPhrases(phrases, { ...o, t0: 0 });
+  const plan = shape ? shape(planned) : planned;
   const id = engine.schedule({ gestures: plan.gestures.map((g: Gesture) => ({ ...g, targets: { ...g.targets } })), segments: plan.segments, end: plan.end });
   current = { plan, offset: null, id, transcription: transcribe(phrases), words: wordSpans(phrases, plan) };
   for (const l of listeners) l(current);
@@ -92,8 +97,20 @@ export function speakPhrases(phrases: { segments: Segment[]; intonation?: "state
 }
 
 /** Say text: IPA, or words read as `lang` (English unless said). */
-export async function speakText(text: string, o: { ipa: boolean; lang?: Lang; body: BodyMix; rate: number; f0: number }): Promise<SpokenPlan | null> {
+export async function speakText(text: string, o: { ipa: boolean; lang?: TextLang; body: BodyMix; rate: number; f0: number }): Promise<SpokenPlan | null> {
   if (!text.trim()) return null;
+  const lang = o.ipa ? o.lang : readingLang(text, o.lang ?? "en");
+  if (!o.ipa && isCjk(lang)) {
+    // what the text's front ends need: the Mandarin lexicon for Han characters (Japanese reads
+    // them as kanji), the Japanese reader for Japanese
+    const needs: Promise<void>[] = [];
+    if (lang === "ja" && hasJapanese(text)) needs.push(loadJapanese());
+    else if (hasHan(text)) needs.push(zh.load());
+    await Promise.allSettled(needs);
+    const sp = cjkSpeech(text, lang);
+    if (!sp.phrases.length) return null;
+    return speakPhrases(sp.phrases, { body: o.body, rate: o.rate, f0: o.f0, englishSpeech: false }, (plan) => sp.shape(plan, o.f0));
+  }
   let phrases: Phrase[];
   if (o.ipa) phrases = ipaToPhrases(text);
   else if (o.lang === "tr") phrases = turkishPhrases(text);
@@ -106,7 +123,7 @@ export async function speakText(text: string, o: { ipa: boolean; lang?: Lang; bo
     phrases = g2p.toPhrases(text);
   }
   if (!phrases.length) return null;
-  return speakPhrases(phrases, { ...o, englishSpeech: o.ipa || (o.lang ?? "en") === "en" });
+  return speakPhrases(phrases, { body: o.body, rate: o.rate, f0: o.f0, englishSpeech: o.ipa || (o.lang ?? "en") === "en" });
 }
 
 export function stopSpeaking(): void {

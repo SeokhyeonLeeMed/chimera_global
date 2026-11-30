@@ -11,7 +11,9 @@ import { create } from "zustand";
 import { engine } from "../audio/AudioEngine.ts";
 import { inPlugin, setParam } from "../audio/pluginBridge.ts";
 import { g2p, zh } from "./speech.ts";
-import { hasHan, lyricsToSyllables, type Lang, type Syllable } from "../wasm/engine.ts";
+import { hasHan, type Syllable } from "../wasm/engine.ts";
+import { isTextLang, readingLang, readLyrics, type TextLang } from "./langs.ts";
+import { hasJapanese, kanjiReady, loadJapanese } from "./japanese.ts";
 import { planSong, planNoteOn, planNoteOff, planMelisma } from "../wasm/engine.ts";
 import { EXHALE_LABEL } from "../wasm/engine.ts";
 import type { Gesture } from "../wasm/types.ts";
@@ -33,7 +35,13 @@ export const roll: { notes: RollNote[] } = { notes: [] };
 
 export const DEFAULT_LYRICS = "Hello there, I am a voice made of air.";
 /** the opening words in each language (choosing the other language swaps one for the other) */
-const DEFAULT_LYRICS_OF: Record<Lang, string> = { en: DEFAULT_LYRICS, tr: "Merhaba, ben havadan yapılmış bir sesim." };
+const DEFAULT_LYRICS_OF: Record<TextLang, string> = {
+  en: DEFAULT_LYRICS,
+  tr: "Merhaba, ben havadan yapılmış bir sesim.",
+  ko: "안녕하세요, 나는 공기로 만든 목소리예요.",
+  ja: "こんにちは、わたしは くうきで できた こえです。",
+  zh: "你好，我是用空气做成的声音。",
+};
 
 /** sung when the lyrics are empty */
 const AH: Syllable = { text: "ah", onset: [], nucleus: { ipa: "ɑ", stress: 1 }, coda: [], wordEnd: true, phraseEnd: false };
@@ -42,7 +50,7 @@ interface SingState {
   lyrics: string;
   /** the language Latin-script words are read in: the lyrics here, and Speak's text (one setting
    *  for both, kept with the words; other scripts are read by their own) */
-  lang: Lang;
+  lang: TextLang;
   syllables: Syllable[];
   /** the syllable the next key sings */
   cursor: number;
@@ -59,7 +67,7 @@ interface SingState {
   /** index in `syllables` of the one the tune is singing (−1: none, or the tune sings "la") */
   at: number;
   setLyrics: (text: string) => void;
-  setLang: (lang: Lang) => void;
+  setLang: (lang: TextLang) => void;
   setCursor: (i: number) => void;
   setVibrato: (cents: number) => void;
   setTune: (id: string) => void;
@@ -73,15 +81,15 @@ const KEPT = "chimera-sing";
  * the last session's words and their language, tune, tempo and key (anything missing or odd: the
  * defaults). Not in the plugin: the project keeps its words, and every instance shares this storage.
  */
-function kept(): { lyrics: string; lang: Lang; tune: string; tempo: number; key: number } {
-  const d = { lyrics: DEFAULT_LYRICS, lang: "en" as Lang, tune: TUNES[0].id, tempo: 1, key: 0 };
+function kept(): { lyrics: string; lang: TextLang; tune: string; tempo: number; key: number } {
+  const d = { lyrics: DEFAULT_LYRICS, lang: "en" as TextLang, tune: TUNES[0].id, tempo: 1, key: 0 };
   if (inPlugin) return d;
   try {
     const k = JSON.parse(localStorage.getItem(KEPT) ?? "null") as Record<string, unknown> | null;
     if (!k) return d;
     return {
       lyrics: typeof k.lyrics === "string" ? k.lyrics : d.lyrics,
-      lang: k.lang === "tr" ? "tr" : d.lang,
+      lang: isTextLang(k.lang) ? k.lang : d.lang,
       tune: TUNES.some((t) => t.id === k.tune) ? (k.tune as string) : d.tune,
       tempo: typeof k.tempo === "number" && k.tempo >= 0.5 && k.tempo <= 1.5 ? k.tempo : d.tempo,
       key: typeof k.key === "number" && Math.abs(k.key) <= 12 ? Math.round(k.key) : d.key,
@@ -93,12 +101,12 @@ function kept(): { lyrics: string; lang: Lang; tune: string; tempo: number; key:
 
 const atLoad = kept();
 /** the player's words and their language while a demo song's are in the lyrics */
-let ownWords: { lyrics: string; lang: Lang } | null = null;
+let ownWords: { lyrics: string; lang: TextLang } | null = null;
 
 export const useSing = create<SingState>((set, get) => ({
   lyrics: atLoad.lyrics,
   lang: atLoad.lang,
-  syllables: lyricsToSyllables(atLoad.lyrics, atLoad.lang),
+  syllables: readLyrics(atLoad.lyrics, atLoad.lang),
   cursor: 0,
   vibrato: 35,
   tune: atLoad.tune,
@@ -114,8 +122,8 @@ export const useSing = create<SingState>((set, get) => ({
       return;
     }
     stopDemo();
-    set({ lyrics: text, syllables: lyricsToSyllables(text, get().lang), cursor: 0 });
-    if (hasHan(text) && !zh.loaded) ensureDictionary();
+    set({ lyrics: text, syllables: readLyrics(text, get().lang), cursor: 0 });
+    if (needsData(text, get().lang)) ensureDictionary();
   },
   setLang: (lang) => {
     const s = get();
@@ -123,7 +131,8 @@ export const useSing = create<SingState>((set, get) => ({
     stopDemo();
     // the other language's opening words give way to this one's
     const lyrics = s.lyrics === DEFAULT_LYRICS_OF[s.lang] ? DEFAULT_LYRICS_OF[lang] : s.lyrics;
-    set({ lang, lyrics, syllables: lyricsToSyllables(lyrics, lang), cursor: 0 });
+    set({ lang, lyrics, syllables: readLyrics(lyrics, lang), cursor: 0 });
+    if (needsData(lyrics, lang)) ensureDictionary();
   },
   setCursor: (i) => {
     const index = Math.max(0, Math.min(i, Math.max(0, get().syllables.length - 1)));
@@ -171,17 +180,26 @@ useSing.subscribe((s, p) => {
  * Load what the lyrics' front ends need (the pronouncing dictionary; the Mandarin lexicon when there
  * are Han characters), then re-read the lyrics with it (the cursor stays).
  */
+/** Whether these words need data not loaded yet: the Mandarin lexicon, or the Japanese reader. */
+function needsData(text: string, lang: TextLang): boolean {
+  if (readingLang(text, lang) === "ja") return hasJapanese(text) && !kanjiReady();
+  return hasHan(text) && !zh.loaded;
+}
+
 export function ensureDictionary(): void {
   // in the plugin Rust reads the lyrics, with its own copy of the dictionary
   if (inPlugin) return;
   const needs: Promise<void>[] = [];
+  const { lyrics, lang } = useSing.getState();
   if (!g2p.loaded) needs.push(g2p.load());
-  if (!zh.loaded && hasHan(useSing.getState().lyrics)) needs.push(zh.load());
+  // Han characters are Mandarin, or kanji when Japanese is chosen
+  const ja = readingLang(lyrics, lang) === "ja";
+  if (ja ? hasJapanese(lyrics) && !kanjiReady() : !zh.loaded && hasHan(lyrics)) needs.push(ja ? loadJapanese() : zh.load());
   if (!needs.length) return;
   // a failed load leaves the rest working (letter-to-sound rules for English)
   void Promise.allSettled(needs).then(() => {
     const s = useSing.getState();
-    const syllables = lyricsToSyllables(s.lyrics, s.lang);
+    const syllables = readLyrics(s.lyrics, s.lang);
     useSing.setState({ syllables, cursor: Math.min(s.cursor, Math.max(0, syllables.length - 1)) });
   });
 }
@@ -419,12 +437,16 @@ export async function playTune(id: string, body: BodyMix, ready?: () => Promise<
     } catch {
       // letter-to-sound rules
     }
-  if (hasHan(useSing.getState().lyrics)) await zh.load().catch(() => {});
+  {
+    const { lyrics, lang } = useSing.getState();
+    if (readingLang(lyrics, lang) === "ja" && hasJapanese(lyrics)) await loadJapanese().catch(() => {});
+    else if (hasHan(lyrics)) await zh.load().catch(() => {});
+  }
   if (token !== demoToken) return false;
   const st = useSing.getState();
   // read again: the dictionary may have arrived since the words were typed
-  const own = lyricsToSyllables(st.lyrics, st.lang);
-  const words = own.length ? own : lyricsToSyllables(la(tune), st.lang);
+  const own = readLyrics(st.lyrics, st.lang);
+  const words = own.length ? own : readLyrics(la(tune), st.lang);
   const shift = tune.octave[nearestBody(body)] * 12 + st.key;
   // a demo song's own words, unedited: a syllable to each note as written (as `chimera render song`)
   const { notes, from } =
