@@ -22,6 +22,8 @@ import type { BodyName } from "../worklet/protocol.ts";
 import { BodyPad } from "./components/BodyPad.tsx";
 import { ResizeGrip } from "./components/ResizeGrip.tsx";
 import { presetOf, PRESETS } from "./body.ts";
+import { usePage, type Page } from "./page.ts";
+import { OriginalSite, WhatsModified } from "./components/InfoPages.tsx";
 
 // three.js only loads when the 3D view is first shown
 const AnatomyView3D = lazy(() => import("./components/AnatomyView3D.tsx").then((m) => ({ default: m.AnatomyView3D })));
@@ -40,6 +42,8 @@ function TopBar() {
   const setVolume = useStore((s) => s.setVolume);
   const mode = useStore((s) => s.mode);
   const setMode = useStore((s) => s.setMode);
+  const page = usePage((s) => s.page);
+  const setPage = usePage((s) => s.setPage);
   const light = useStore((s) => s.lightAudio);
   const [load, setLoad] = useState(0);
   const [stopped, setStopped] = useState<string | null>(null);
@@ -53,13 +57,20 @@ function TopBar() {
   return (
     <header className="topbar">
       <div className="brand">
-        <span className="wordmark">Chimera</span>
+        <span className="wordmark">
+          Chimera <span className="wordmark-global">global</span>
+        </span>
         <span className="tagline">A voice grown from a simulated airway</span>
       </div>
-      <Segmented<Mode>
+      <Segmented<Mode | Page>
         label="Mode"
-        value={mode}
-        onChange={setMode}
+        value={inPlugin || page === "app" ? mode : page}
+        onChange={(v) => {
+          // the two pages beside the instrument's tabs
+          if (v === "original" || v === "modified") return setPage(v);
+          setPage("app");
+          setMode(v as Mode);
+        }}
         options={
           inPlugin
             ? [
@@ -72,6 +83,8 @@ function TopBar() {
                 { value: "play", label: "Play" },
                 { value: "speak", label: "Speak" },
                 { value: "sing", label: "Sing" },
+                { value: "original", label: "Original site" },
+                { value: "modified", label: "What's modified" },
               ]
         }
       />
@@ -215,6 +228,14 @@ export function App() {
 
 function Wall() {
   const mode = useStore((s) => s.mode);
+  const page = usePage((s) => s.page);
+  if (!inPlugin && page !== "app")
+    return (
+      <div className={`app text-colors page-${page}`}>
+        <TopBar />
+        {page === "original" ? <OriginalSite /> : <WhatsModified />}
+      </div>
+    );
   return (
     <div className={`app text-colors mode-${mode}${inPlugin ? " in-plugin" : ""}`}>
       <TopBar />

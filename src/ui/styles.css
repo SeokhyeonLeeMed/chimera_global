@@ -3115,3 +3115,103 @@ html.in-browser .resize-grip {
     min-height: 190px;
   }
 }
+
+/* ---------- CHIMERA global: the name, and the two pages beside the instrument */
+.wordmark-global {
+  text-transform: none;
+  letter-spacing: 0.12em;
+  font-size: 0.86em;
+}
+
+.info-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.info-page > .screen {
+  width: 100%;
+}
+
+/* the original site fills the window under the top bar */
+.s-original .screen-body {
+  height: calc(100vh - 130px);
+  height: calc(100dvh - 130px);
+  min-height: 420px;
+  padding: 0 10px 10px;
+}
+
+.original-frame {
+  flex: 1;
+  width: 100%;
+  border: 1px solid var(--frame);
+  background: var(--console);
+}
+
+.info-page > .s-modified {
+  max-width: 880px;
+}
+
+.modified {
+  padding: 4px 18px 20px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.modified-lead {
+  margin: 4px 0 6px;
+}
+
+.modified h3 {
+  margin: 20px 0 6px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-shadow: var(--glow-blue);
+}
+
+.modified p,
+.modified ul {
+  margin: 0 0 6px;
+}
+
+.modified ul {
+  padding-left: 18px;
+}
+
+.modified li {
+  margin: 5px 0;
+}
+
+.modified b {
+  font-weight: 700;
+  color: var(--amber);
+}
+
+.modified a {
+  color: var(--ink);
+  text-decoration-color: var(--blue);
+  text-underline-offset: 3px;
+}
+
+.modified .modified-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.modified .modified-links a {
+  text-decoration: none;
+}
+
+@media (max-width: 640px) {
+  .modified {
+    padding: 2px 4px 16px;
+    font-size: 14px;
+  }
+}

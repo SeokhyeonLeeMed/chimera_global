@@ -1,4 +1,4 @@
-# CHIMERA (chimera_global)
+# CHIMERA global
 
 **A modified copy of [CHIMERA](https://github.com/jamesondh/chimera-vocal-synth) by Jameson Hodge (MIT),
 published at <https://seokhyeonleemed.github.io/chimera_global/>.** What it changes:
@@ -16,6 +16,11 @@ published at <https://seokhyeonleemed.github.io/chimera_global/>.** What it chan
 - **A scrolling keyboard** for phones and tablets (Keys → Scroll): big keys, a strip above them to
   move along the range (C1–C7), a finger sliding across keys plays each one; the computer keyboard
   doesn't play it. Touch screens open on it.
+- English inside Korean, Japanese or Chinese text is read as English: a mostly English sentence as
+  English speech (as EN says it), an English word inside a sentence with its own sounds, the English
+  duration rules and its stressed syllable raised.
+- Named **CHIMERA global**, with two more tabs: **Original site** (chimera.audio, inside the page) and
+  **What's modified** (this list, for visitors). `#original` and `#modified` open them directly.
 - Builds for a sub-path (`CHIMERA_PAGES=chimera_global`) and deploys to GitHub Pages with
   `tools/deploy-pages.sh` (the `gh-pages` branch). The original's CI workflows are removed.
 

@@ -121,7 +121,9 @@ export function DuetPage(props: { id: string }) {
   return (
     <div className="duet">
       <header className="duet-top">
-        <span className="wordmark">Chimera</span>
+        <span className="wordmark">
+          Chimera <span className="wordmark-global">global</span>
+        </span>
         <span className="duet-title">{title}</span>
       </header>
       <main className="duet-heads" style={{ "--voices": loaded?.voices.length ?? 2 } as React.CSSProperties}>
