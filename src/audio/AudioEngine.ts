@@ -187,6 +187,12 @@ export class AudioEngine {
     // waits on it for long, so the rebuild still finishes (the state is sent, the old song stops)
     const resume = () => void ctx.resume().catch(() => {});
     for (const ev of ["pointerdown", "keydown"]) window.addEventListener(ev, resume, { once: true, capture: true });
+    // a touch's pointerdown is no user gesture to iOS Safari (its touchend and pointerup are), and
+    // iOS suspends the context when the phone locks or another app plays: any later tap wakes it
+    const wake = () => {
+      if (this.ctx === ctx && ctx.state !== "running" && ctx.state !== "closed") void ctx.resume().catch(() => {});
+    };
+    for (const ev of ["pointerup", "touchend", "keydown"]) window.addEventListener(ev, wake, { capture: true, passive: true });
     // a second chance where the first resume was refused (the result is what callers see)
     await Promise.race([resumed.then(() => ctx.resume()), new Promise((r) => setTimeout(r, RESUME_WAIT_MS))]);
   }
