@@ -86,10 +86,9 @@ export function transcribe(phrases: { segments: Segment[]; intonation?: string }
   return phrases.map((p) => p.segments.map((s) => (s.stress === 1 ? "ˈ" : s.stress === 2 ? "ˌ" : "") + s.ipa + (s.wordEnd ? " " : "")).join("").trim() + (p.intonation === "question" ? "?" : "")).join(" | ");
 }
 
-/** `shape`: a last change to the plan before it is sent (Korean, Japanese and Mandarin draw their own pitch). */
-export function speakPhrases(phrases: { segments: Segment[]; intonation?: "statement" | "question" | "flat"; pause?: number; words?: string[] }[], o: { body: BodyMix; rate: number; f0: number; englishSpeech?: boolean }, shape?: (plan: Plan) => Plan): SpokenPlan {
-  const planned = planPhrases(phrases, { ...o, t0: 0 });
-  const plan = shape ? shape(planned) : planned;
+/** `plan`: plans the phrases itself (Korean, Japanese and Mandarin draw their own pitch, English in them is planned as English). */
+export function speakPhrases(phrases: { segments: Segment[]; intonation?: "statement" | "question" | "flat"; pause?: number; words?: string[] }[], o: { body: BodyMix; rate: number; f0: number; englishSpeech?: boolean }, plan_?: () => Plan): SpokenPlan {
+  const plan = plan_ ? plan_() : planPhrases(phrases, { ...o, t0: 0 });
   const id = engine.schedule({ gestures: plan.gestures.map((g: Gesture) => ({ ...g, targets: { ...g.targets } })), segments: plan.segments, end: plan.end });
   current = { plan, offset: null, id, transcription: transcribe(phrases), words: wordSpans(phrases, plan) };
   for (const l of listeners) l(current);
@@ -106,10 +105,12 @@ export async function speakText(text: string, o: { ipa: boolean; lang?: TextLang
     const needs: Promise<void>[] = [];
     if (lang === "ja" && hasJapanese(text)) needs.push(loadJapanese());
     else if (hasHan(text)) needs.push(zh.load());
+    // English in the text is read as English
+    if (/[A-Za-z]/.test(text)) needs.push(g2p.load());
     await Promise.allSettled(needs);
-    const sp = cjkSpeech(text, lang);
+    const sp = cjkSpeech(text, lang, g2p);
     if (!sp.phrases.length) return null;
-    return speakPhrases(sp.phrases, { body: o.body, rate: o.rate, f0: o.f0, englishSpeech: false }, (plan) => sp.shape(plan, o.f0));
+    return speakPhrases(sp.phrases, { body: o.body, rate: o.rate, f0: o.f0 }, () => sp.plan({ body: o.body, rate: o.rate, f0: o.f0 }));
   }
   let phrases: Phrase[];
   if (o.ipa) phrases = ipaToPhrases(text);

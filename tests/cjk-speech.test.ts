@@ -7,15 +7,18 @@ import { initEngine } from "./harness.ts";
 
 await initEngine();
 const { call } = await import("../src/wasm/chimera.ts");
-const { lyricsToSyllables, planPhrases } = await import("../src/wasm/engine.ts");
+const { EnglishG2P, lyricsToSyllables } = await import("../src/wasm/engine.ts");
 const { cjkSpeech } = await import("../src/ui/cjkSpeech.ts");
-call("zhLoad", { text: gunzipSync(readFileSync(new URL("../public/data/mandarin.txt.gz", import.meta.url))).toString("utf8") });
+const gz = (f: string) => gunzipSync(readFileSync(new URL(`../public/data/${f}`, import.meta.url))).toString("utf8");
+call("zhLoad", { text: gz("mandarin.txt.gz") });
+const g2p = new EnglishG2P();
+g2p.setDictionaryText(gz("cmudict.txt.gz"));
 
 const BODY = { female: 0, child: 0 };
 const F0 = 110;
 function speak(text: string, lang: "ko" | "ja" | "zh") {
-  const sp = cjkSpeech(text, lang);
-  const plan = sp.shape(planPhrases(sp.phrases, { body: BODY, rate: 1, f0: F0, t0: 0 }), F0);
+  const sp = cjkSpeech(text, lang, g2p);
+  const plan = sp.plan({ body: BODY, rate: 1, f0: F0 });
   const pitch = plan.gestures.filter((g) => "f0" in g.targets).map((g) => ({ t: g.t0, hz: g.targets.f0! }));
   return { sp, plan, pitch };
 }
@@ -85,5 +88,35 @@ describe("Speak in Japanese", () => {
     const v = plan.segments.filter((s) => s.kind === "vowel");
     const first = within(pitch, v[0].t0, v[0].t1), second = within(pitch, v[1].t0, v[1].t1);
     expect(Math.max(...second)).toBeGreaterThan(Math.max(...first) * 1.15);
+  });
+});
+
+describe("English in Korean, Japanese and Chinese text is read as English", () => {
+  test("a sentence of English is English speech: its words, its stress, the English duration rules", () => {
+    const { sp, plan } = speak("안녕하세요. Nice to meet you!", "ko");
+    expect(sp.phrases).toHaveLength(2);
+    const en = sp.phrases[1];
+    expect(en.words).toEqual(["nice", "to", "meet", "you"]);
+    expect(en.segments.some((x) => x.stress === 1)).toBe(true);
+    expect(en.segments.every((x) => x.dur === undefined)).toBe(true);
+    // the planner's English intonation stays: pitch gestures that hold through a vowel, not points
+    const enStart = plan.segments.find((x, i) => i > 0 && x.ipa === "n" && plan.segments[i + 1]?.ipa === "a")!.t0;
+    expect(plan.gestures.some((g) => "f0" in g.targets && g.t0 >= enStart && g.t1 > g.t0)).toBe(true);
+  });
+
+  test("an English word inside a sentence keeps its sounds and its stress, raised in pitch", () => {
+    for (const [text, lang] of [["저는 Apple에서 일해요", "ko"], ["わたしは Apple で はたらきます", "ja"], ["我在Apple工作", "zh"]] as const) {
+      const { sp, plan, pitch } = speak(text, lang);
+      expect(sp.phrases).toHaveLength(1);
+      const segs = sp.phrases[0].segments.map((x) => x.ipa).join(" ");
+      expect(segs).toContain("æ p ə");
+      const ae = plan.segments.find((x) => x.ipa === "æ")!, schwa = plan.segments.find((x, i) => x.ipa === "ə" && plan.segments[i - 1]?.ipa === "p")!;
+      expect(Math.max(...within(pitch, ae.t0, ae.t1))).toBeGreaterThan(Math.max(...within(pitch, schwa.t0, schwa.t1)));
+    }
+  });
+
+  test("toned pinyin stays Mandarin", () => {
+    const { sp } = speak("你好 nǐhǎo", "zh");
+    expect(sp.phrases[0].segments.filter((x) => x.dur !== undefined)).toHaveLength(sp.phrases[0].segments.length);
   });
 });

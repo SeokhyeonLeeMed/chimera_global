@@ -430,8 +430,8 @@ export async function playTune(id: string, body: BodyMix, ready?: () => Promise<
   stopSinging();
   const token = demoToken;
   await ready?.();
-  // Turkish reads by rule: no English dictionary to wait for
-  if (useSing.getState().lang === "en")
+  // Turkish reads by rule: no English dictionary to wait for (the other languages' English words need it)
+  if (useSing.getState().lang !== "tr")
     try {
       await g2p.load();
     } catch {
