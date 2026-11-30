@@ -2961,11 +2961,11 @@ html.in-browser .resize-grip {
 
 /* the scrolling keyboard: a strip that shows the whole range and the part on screen, then big keys */
 .skeys {
-  --wk: clamp(42px, 6.4vw, 62px);
+  --wk: clamp(48px, 7vw, 72px);
   --bk: calc(var(--wk) * 0.62);
   flex: 1;
   min-width: 0;
-  min-height: 160px;
+  min-height: clamp(220px, 26vh, 320px);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -3112,7 +3112,7 @@ html.in-browser .resize-grip {
 
 @media (max-width: 640px) {
   .skeys {
-    min-height: 190px;
+    min-height: 240px;
   }
 }
 
@@ -3220,4 +3220,43 @@ html.in-browser .resize-grip {
   font-family: inherit;
   color: var(--amber);
   padding: 0 3px;
+}
+
+/* the scrolling keyboard across the whole window, under the wall (two columns: wider than 1100 px).
+   The right column closes up over the row the keys had. */
+.app.has-wide-keys {
+  grid-template-rows: auto minmax(min-content, 1fr) auto;
+}
+
+@media (min-width: 1101px) {
+  .wall.keys-wide .right-play {
+    grid-template-rows: auto minmax(min-content, 200fr) minmax(min-content, 200fr) auto;
+    grid-template-areas: "act act act" "tube tube folds" "spec spec spec" "vowels voice voice";
+  }
+  .wall.keys-wide .right-sing {
+    grid-template-rows: auto auto minmax(min-content, 200fr) auto;
+    grid-template-areas: "act act" "lyrics lyrics" "roll roll" "spec voice";
+  }
+}
+
+.s-keys.s-keys-wide {
+  grid-area: auto;
+}
+
+.s-keys-wide .skeys {
+  --wk: clamp(56px, 5.2vw, 84px);
+  min-height: clamp(230px, 34vh, 380px);
+}
+
+.s-keys-wide .skeys-nav-row {
+  height: 34px;
+}
+
+.s-keys-wide .skey .key-note {
+  font-size: 14px;
+  bottom: 12px;
+}
+
+.s-keys-wide .skey .key-note.c {
+  font-size: 15px;
 }

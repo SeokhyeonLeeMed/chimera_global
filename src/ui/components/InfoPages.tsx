@@ -76,7 +76,7 @@ export function WhatsModified() {
             <h3>4. A scrolling keyboard</h3>
             <p>
               Keys → Scroll: big keys from C1 to C7 for phones and tablets. Drag the strip above them, or tap ‹ ›, to move along; slide a finger to play key after key. The computer keyboard doesn't play
-              it. Touch screens open on it.
+              it. Touch screens open on it. On a wide screen (a computer, a tablet held sideways) it runs across the whole window, under the head.
             </p>
           </section>
 

@@ -15,7 +15,8 @@ published at <https://seokhyeonleemed.github.io/chimera_global/>.** What it chan
 - **Keys labelled**: the fixed keyboard shows the computer key that plays each key, and its note.
 - **A scrolling keyboard** for phones and tablets (Keys → Scroll): big keys, a strip above them to
   move along the range (C1–C7), a finger sliding across keys plays each one; the computer keyboard
-  doesn't play it. Touch screens open on it.
+  doesn't play it. Touch screens open on it. Where the wall has two columns (wider than 1100 px) it
+  runs across the whole window under the head and the right column (`useWideKeys`), with bigger keys.
 - Japanese is sung a syllable to a note: a long vowel, ん and っ join the mora before them (とう, かん,
   がっ) and the い of a long えい glides on the same note (せい); ` - ` between words holds a syllable
   over more notes, a hyphen inside a word (おも-う) splits it, and ` - ` right after ん or っ gives it

@@ -6,7 +6,7 @@ import { engine } from "../../audio/AudioEngine.ts";
 import { canRecord, Clip } from "../../song/record.ts";
 import { mouthWords } from "../mouthWords.ts";
 import { V } from "../colors.ts";
-import { Keys, KeysTools } from "./Keys.tsx";
+import { Keys, KeysTools, useWideKeys } from "./Keys.tsx";
 import { ActionBar, PrimaryButton } from "./ActionBar.tsx";
 import { Menu } from "./Controls.tsx";
 import { PianoRoll } from "./PianoRoll.tsx";
@@ -268,6 +268,8 @@ export function SingRight() {
   useEffect(ensureDictionary, []);
   const ring = useStore((s) => s.artic.epilarynx >= RING - 0.05);
   const next = useSing((s) => (s.playing ? null : (s.syllables[s.cursor]?.text ?? null)));
+  // the scrolling keyboard runs under the whole wall instead (App.tsx)
+  const wideKeys = useWideKeys();
   return (
     <div className="right right-sing">
       {/* the plugin sings what the host plays: no tunes to sing or record */}
@@ -284,9 +286,11 @@ export function SingRight() {
       <Screen className="s-voice" title="Voice">
         <SongControls />
       </Screen>
-      <Screen className="s-keys" title="Keys" sub={next ? `Next: ${next}` : ""} tools={<KeysTools />}>
-        <Keys />
-      </Screen>
+      {!wideKeys && (
+        <Screen className="s-keys" title="Keys" sub={next ? `Next: ${next}` : ""} tools={<KeysTools />}>
+          <Keys />
+        </Screen>
+      )}
     </div>
   );
 }

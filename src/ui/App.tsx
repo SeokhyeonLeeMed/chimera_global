@@ -8,7 +8,8 @@ import { Stroboscope } from "./components/Stroboscope.tsx";
 import { SpectrumView } from "./components/SpectrumView.tsx";
 import { VowelMap } from "./components/VowelMap.tsx";
 import { VoiceControls } from "./components/VoiceControls.tsx";
-import { Keys, KeysTools } from "./components/Keys.tsx";
+import { Keys, KeysTools, useWideKeys } from "./components/Keys.tsx";
+import { useSing } from "./singing.ts";
 import { ActionBar, PrimaryButton } from "./components/ActionBar.tsx";
 import { Segmented, Toggle } from "./components/Controls.tsx";
 import { Chip, Screen } from "./components/Screen.tsx";
@@ -190,6 +191,7 @@ function PlayActions() {
 
 function PlayRight() {
   const f0 = useStore((s) => s.source.f0);
+  const wideKeys = useWideKeys();
   return (
     <div className="right right-play">
       <PlayActions />
@@ -208,9 +210,11 @@ function PlayRight() {
       <Screen className="s-voice" title="Voice">
         <VoiceControls />
       </Screen>
-      <Screen className="s-keys" title="Keys" sub={`${Math.round(f0)} Hz`} tools={<KeysTools />}>
-        <Keys />
-      </Screen>
+      {!wideKeys && (
+        <Screen className="s-keys" title="Keys" sub={`${Math.round(f0)} Hz`} tools={<KeysTools />}>
+          <Keys />
+        </Screen>
+      )}
     </div>
   );
 }
@@ -226,9 +230,23 @@ export function App() {
   return <Wall />;
 }
 
+/** The scrolling keyboard across the whole window, under the wall (Play and Sing, two columns wide). */
+function WideKeys() {
+  const mode = useStore((s) => s.mode);
+  const f0 = useStore((s) => s.source.f0);
+  const next = useSing((s) => (s.playing ? null : (s.syllables[s.cursor]?.text ?? null)));
+  const sub = mode === "sing" ? (next ? `Next: ${next}` : "") : `${Math.round(f0)} Hz`;
+  return (
+    <Screen className="s-keys s-keys-wide" title="Keys" sub={sub} tools={<KeysTools />}>
+      <Keys />
+    </Screen>
+  );
+}
+
 function Wall() {
   const mode = useStore((s) => s.mode);
   const page = usePage((s) => s.page);
+  const wideKeys = useWideKeys() && !inPlugin && (mode === "play" || mode === "sing");
   if (!inPlugin && page !== "app")
     return (
       <div className={`app text-colors page-${page}`}>
@@ -237,12 +255,13 @@ function Wall() {
       </div>
     );
   return (
-    <div className={`app text-colors mode-${mode}${inPlugin ? " in-plugin" : ""}`}>
+    <div className={`app text-colors mode-${mode}${inPlugin ? " in-plugin" : ""}${wideKeys ? " has-wide-keys" : ""}`}>
       <TopBar />
-      <main className={`wall wall-${mode}`}>
+      <main className={`wall wall-${mode}${wideKeys ? " keys-wide" : ""}`}>
         <LeftScreen />
         {mode === "play" ? <PlayRight /> : mode === "speak" ? <SpeakRight /> : mode === "sing" ? <SingRight /> : mode === "beatbox" ? <BeatboxRight /> : <BestiaryRight />}
       </main>
+      {wideKeys && <WideKeys />}
       {inPlugin && <ResizeGrip />}
     </div>
   );

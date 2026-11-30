@@ -49,6 +49,28 @@ export const useKeysLayout = create<{ layout: KeysLayout; setLayout: (l: KeysLay
   },
 }));
 
+/** the wall's two columns: wider than this, the keys screen sits in the right one */
+const TWO_COLUMNS = "(min-width: 1101px)";
+
+/**
+ * Whether the scrolling keyboard runs the window's whole width, under the head and the right column:
+ * where the wall has two columns. Narrower (a phone, a tablet upright) the keys screen is as wide as
+ * the window already, and stays where it is, right under the head on a phone.
+ */
+export function useWideKeys(): boolean {
+  const layout = useKeysLayout((s) => s.layout);
+  const query = () => typeof matchMedia === "function" && matchMedia(TWO_COLUMNS).matches;
+  const [wide, setWide] = useState(query);
+  useEffect(() => {
+    if (typeof matchMedia !== "function") return;
+    const mq = matchMedia(TWO_COLUMNS);
+    const on = () => setWide(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return layout === "scroll" && wide;
+}
+
 export function Keys() {
   const layout = useKeysLayout((s) => s.layout);
   return layout === "scroll" ? <ScrollKeys /> : <FixedKeys />;
