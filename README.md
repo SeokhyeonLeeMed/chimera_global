@@ -16,6 +16,11 @@ published at <https://seokhyeonleemed.github.io/chimera_global/>.** What it chan
 - **A scrolling keyboard** for phones and tablets (Keys → Scroll): big keys, a strip above them to
   move along the range (C1–C7), a finger sliding across keys plays each one; the computer keyboard
   doesn't play it. Touch screens open on it.
+- Japanese is sung a syllable to a note: a long vowel, ん and っ join the mora before them (とう, かん,
+  がっ) and the い of a long えい glides on the same note (せい); ` - ` between words holds a syllable
+  over more notes, a hyphen inside a word (おも-う) splits it (`joinMorae` in `src/ui/langs.ts`).
+  Whether a vowel is long comes from the dictionary's pronunciation (学校 long, 思う いい 子牛 not; えい
+  long in Sino-Japanese words, not in 手入れ; kana-only guesses fall back to the spelling), for Speak too.
 - English inside Korean, Japanese or Chinese text is read as English: a mostly English sentence as
   English speech (as EN says it), an English word inside a sentence with its own sounds, the English
   duration rules and its stressed syllable raised.

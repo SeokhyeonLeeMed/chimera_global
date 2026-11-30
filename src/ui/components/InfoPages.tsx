@@ -52,6 +52,15 @@ export function WhatsModified() {
                 <b>Sing</b> already sang Hangul, kana and Chinese characters. Japanese kanji are now read as Japanese, not as Chinese (kuromoji and IPADIC, 17 MB, downloaded the first time Japanese text
                 needs them).
               </li>
+              <li>
+                <b>Japanese is sung a syllable to a note</b>, not a mora to a note: a long vowel, ん and っ join the mora before them (とう, かん, がっ), and the い of a long えい glides on the same note (せい).
+                To hold a syllable over more notes, put <code>-</code> between words (とう - きょう); a hyphen inside a word gives the mora after it a note of its own (おも-う). Mandarin's 儿 already joined the
+                syllable before it (一点儿).
+              </li>
+              <li>
+                <b>Long or not</b> is told by how the word is said, from the dictionary: 学校, 東京, お母さん and 行こう are long; 思う, いい, かわいい and 子牛 are not; えい is long in a Sino-Japanese word (先生, 綺麗)
+                but not in 手入れ. Speak uses the same judgement. Before the dictionary has loaded, the spelling decides.
+              </li>
               <li>English in Korean, Japanese or Chinese text is read as English: an English sentence as English speech, an English word inside a sentence with its own sounds and stress.</li>
               <li>With EN chosen, text that is mostly Hangul, kana or Chinese characters is read in its own language.</li>
             </ul>

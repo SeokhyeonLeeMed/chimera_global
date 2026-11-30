@@ -42,6 +42,61 @@ export function readingLang(text: string, lang: TextLang): TextLang {
 
 /** Lyrics → sung syllables, Japanese kanji read as Japanese when the text is read as Japanese. */
 export function readLyrics(text: string, lang: TextLang): Syllable[] {
-  if (readingLang(text, lang) === "ja" && hasJapanese(text)) text = toKana(text, false);
+  if (readingLang(text, lang) === "ja" && hasJapanese(text)) {
+    const kana = toKana(text, false);
+    return joinMorae(lyricsToSyllables(kana, engineLang(lang)), kana);
+  }
   return lyricsToSyllables(text, engineLang(lang));
+}
+
+const isN = (t: string) => t === "ん" || t === "ン" || t === "ﾝ";
+const isQ = (t: string) => t === "っ" || t === "ッ" || t === "ｯ";
+const isI = (t: string) => t === "い" || t === "イ" || t === "ｲ";
+
+/**
+ * Japanese sung a syllable to a note: a long vowel, ん and っ join the mora before them (とう,
+ * かん, がっ), and so does the い of a long えい, the note gliding into it (せい). The front end
+ * gives each mora a note, as Japanese singing counts; here they are joined, and ` - ` between words
+ * holds a syllable over more notes, as in any language. A hyphen in a word (おも-う, か-ん) keeps
+ * the mora after it a note of its own. `kana` is what the front end read: it says where the hyphens are.
+ */
+export function joinMorae(syls: Syllable[], kana: string): Syllable[] {
+  const out: Syllable[] = [];
+  let pos = 0;
+  for (const s of syls) {
+    const prev = out[out.length - 1];
+    // a held note (` - `): the vowel of the syllable it holds, now joined
+    if (s.melisma && s.text === "~") {
+      const held = [...out].reverse().find((x) => !x.melisma);
+      out.push(held ? { ...s, nucleus: { ...held.nucleus } } : s);
+      continue;
+    }
+    const at = kana.indexOf(s.text, pos);
+    if (at >= 0) pos = at + s.text.length;
+    const apart = at > 0 && kana[at - 1] === "-";
+    const join = (nucleus?: string) => {
+      const j: Syllable = { ...prev, text: prev.text + s.text, wordEnd: s.wordEnd, phraseEnd: prev.phraseEnd || s.phraseEnd };
+      if (nucleus) j.nucleus = { ...prev.nucleus, ipa: nucleus };
+      out[out.length - 1] = j;
+    };
+    if (prev && !prev.wordEnd && !(prev.melisma && prev.text === "~") && !apart) {
+      // a long vowel (and っ's note before a consonant): the vowel before goes on
+      if (s.melisma) {
+        join();
+        continue;
+      }
+      // ん: the syllable before already closes into its nasal; っ before a vowel or at the end: into its catch
+      if ((isN(s.text) && prev.coda.length) || (isQ(s.text) && s.nucleus.ipa === "ʔ")) {
+        join();
+        continue;
+      }
+      // the い of a long えい: one note, gliding from e to i
+      if (isI(s.text) && !s.onset.length && s.nucleus.ipa === "i" && prev.nucleus.ipa === "e" && !prev.coda.length) {
+        join("eɪ");
+        continue;
+      }
+    }
+    out.push(s);
+  }
+  return out;
 }

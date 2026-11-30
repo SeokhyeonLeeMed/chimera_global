@@ -1,0 +1,79 @@
+// Japanese sung a syllable to a note (src/ui/langs.ts joinMorae), and long vowels told from short
+// ones by the dictionary's pronunciation (src/ui/japanese.ts), with kuromoji built from node_modules
+// as the page builds it from public/kuromoji.
+import { beforeAll, describe, expect, test } from "bun:test";
+import kuromoji from "kuromoji";
+import { initEngine } from "./harness.ts";
+
+await initEngine();
+const { readLyrics } = await import("../src/ui/langs.ts");
+const { toKana, setJapaneseTokenizer } = await import("../src/ui/japanese.ts");
+
+/** the notes the lyrics are sung on, as their text */
+const notes = (text: string) => readLyrics(text, "ja").map((s) => s.text);
+
+describe("without the dictionary: the spelling rules, a syllable to a note", () => {
+  test("a long vowel, ん and っ join the mora before them; ` - ` still holds a syllable over more notes", () => {
+    expect(notes("とうきょう")).toEqual(["とう", "きょう"]);
+    expect(notes("がっこう")).toEqual(["がっ", "こう"]);
+    expect(notes("かんぱい")).toEqual(["かん", "ぱ", "い"]);
+    expect(notes("ラーメン")).toEqual(["ラー", "メン"]);
+    expect(notes("あっ")).toEqual(["あっ"]);
+    const held = readLyrics("ラーメン - ", "ja");
+    expect(held.map((s) => s.text)).toEqual(["ラー", "メン", "~"]);
+    expect(held[2].melisma).toBe(true);
+    expect(held[2].nucleus.ipa).toBe(held[1].nucleus.ipa); // メン's vowel goes on, not ン's hum
+  });
+
+  test("a hyphen in a word keeps the mora after it a note of its own", () => {
+    expect(notes("おも-う")).toEqual(["お", "も", "う"]);
+    expect(notes("か-ん")).toEqual(["か", "ん"]);
+  });
+
+  test("the い of えい joins as a glide on one note", () => {
+    const s = readLyrics("せんせい", "ja");
+    expect(s.map((x) => x.text)).toEqual(["せん", "せい"]);
+    expect(s[1].nucleus.ipa).toBe("eɪ");
+  });
+});
+
+describe("with the dictionary: long or not as the word is said", () => {
+  beforeAll(async () => {
+    const t = await new Promise<unknown>((ok, no) => kuromoji.builder({ dicPath: "node_modules/kuromoji/dict" }).build((e: unknown, t: unknown) => (e ? no(e) : ok(t))));
+    setJapaneseTokenizer(t as Parameters<typeof setJapaneseTokenizer>[0]);
+  });
+
+  test("long vowels join: 学校 東京 お母さん 夕方, and the volitional 行こう しましょう", () => {
+    expect(notes("学校")).toEqual(["がっ", "こう"]);
+    expect(notes("東京")).toEqual(["とう", "きょう"]);
+    expect(notes("お母さん")).toEqual(["お", "かあ", "さん"]);
+    expect(notes("夕方")).toEqual(["ゆう", "が", "た"]);
+    expect(notes("行こう")).toEqual(["い", "こう"]);
+    expect(notes("しましょう")).toEqual(["し", "ま", "しょう"]);
+  });
+
+  test("what only looks long stays apart: 思う 追う いい かわいい 子牛", () => {
+    expect(notes("思う")).toEqual(["お", "も", "う"]);
+    expect(notes("追う")).toEqual(["お", "う"]);
+    expect(notes("いい")).toEqual(["い", "い"]);
+    expect(notes("かわいい")).toEqual(["か", "わ", "い", "い"]);
+    expect(notes("子牛")).toEqual(["こ", "う", "し"]);
+  });
+
+  test("えい is long in a Sino-Japanese word (先生 綺麗 時計), not in 手入れ", () => {
+    expect(notes("先生")).toEqual(["せん", "せい"]);
+    expect(notes("綺麗")).toEqual(["き", "れい"]);
+    expect(notes("時計")).toEqual(["と", "けい"]);
+    expect(notes("手入れ")).toEqual(["て", "い", "れ"]);
+  });
+
+  test("kana-only words the dictionary splits by guesswork keep the spelling's long vowels", () => {
+    expect(notes("とうきょう")).toEqual(["とう", "きょう"]);
+    expect(notes("ゆうき")).toEqual(["ゆう", "き"]);
+    expect(notes("おもう")).toEqual(["お", "も", "う"]);
+  });
+
+  test("Speak hears the same: long vowels as ー, えい as a long e, 思う as three morae", () => {
+    expect(toKana("学校の先生と思う", true)).toBe("がっこーの せんせーと おも-う");
+  });
+});

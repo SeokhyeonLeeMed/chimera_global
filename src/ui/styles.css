@@ -3215,3 +3215,9 @@ html.in-browser .resize-grip {
     font-size: 14px;
   }
 }
+
+.modified code {
+  font-family: inherit;
+  color: var(--amber);
+  padding: 0 3px;
+}
