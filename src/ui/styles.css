@@ -2906,3 +2906,212 @@ html.in-browser .resize-grip {
 .in-plugin .ipa-chart .ipa-empty {
   height: 18px;
 }
+
+/* ---------- keys: labels, the layout choice, the scrolling keyboard (chimera_global) */
+.keys-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.keys-tools .segmented button {
+  padding: 3px 9px;
+  font-size: 12px;
+}
+
+/* the fixed keyboard: each key shows the computer key that plays it (amber) and its note */
+.keys.labeled .key.white {
+  position: relative;
+}
+
+.keys.labeled .key.black {
+  width: 3.4%;
+}
+
+.key-typed,
+.key-note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  line-height: 1;
+  font-weight: 500;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.key.white .key-typed {
+  bottom: 24px;
+  font-size: 14px;
+  color: var(--amber);
+}
+
+.key.white .key-note {
+  bottom: 7px;
+  font-size: 11px;
+  color: var(--label);
+}
+
+.key.black .key-typed {
+  bottom: 5px;
+  font-size: 11px;
+  color: var(--amber);
+}
+
+/* the scrolling keyboard: a strip that shows the whole range and the part on screen, then big keys */
+.skeys {
+  --wk: clamp(42px, 6.4vw, 62px);
+  --bk: calc(var(--wk) * 0.62);
+  flex: 1;
+  min-width: 0;
+  min-height: 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.skeys-nav-row {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  height: 30px;
+}
+
+.skeys-step {
+  flex: none;
+  width: 34px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.skeys-step:active {
+  border-color: var(--blue);
+}
+
+.skeys-nav {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  border: 1px solid var(--blue-dim);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.skeys-nav-key {
+  position: relative;
+  flex: 1;
+  border-right: 1px solid var(--frame);
+}
+
+.skeys-nav-key:last-of-type {
+  border-right: 0;
+}
+
+.skeys-nav-key.down {
+  background: rgba(91, 227, 129, 0.4);
+}
+
+.skeys-nav-c {
+  position: absolute;
+  left: 2px;
+  bottom: 2px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--label);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.skeys-window {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  border: 1px solid var(--amber);
+  background: rgba(255, 179, 64, 0.12);
+  pointer-events: none;
+}
+
+.skeys-strip {
+  flex: 1;
+  min-height: 120px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.skeys-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.skeys-bed {
+  position: relative;
+  height: 100%;
+  display: flex;
+  touch-action: none;
+}
+
+.skey.white {
+  position: relative;
+  flex: none;
+  width: var(--wk);
+  height: 100%;
+  border: 1px solid var(--blue-dim);
+  border-left-width: 0;
+  cursor: pointer;
+}
+
+.skey.white:first-child {
+  border-left-width: 1px;
+}
+
+.skey.white.down {
+  background: rgba(91, 227, 129, 0.12);
+  border-color: var(--green);
+  box-shadow: 0 0 6px rgba(91, 227, 129, 0.5), inset 0 0 6px rgba(91, 227, 129, 0.25);
+}
+
+.skey.black {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  width: var(--bk);
+  height: 60%;
+  background: #000;
+  border: 1px solid var(--blue-mid);
+  cursor: pointer;
+}
+
+.skey.black.down {
+  background: rgba(91, 227, 129, 0.2);
+  border-color: var(--green);
+  box-shadow: 0 0 6px rgba(91, 227, 129, 0.5);
+}
+
+.skey .key-note {
+  bottom: 9px;
+  font-size: 12px;
+  color: var(--label);
+}
+
+.skey .key-note.c {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .skeys {
+    min-height: 190px;
+  }
+}

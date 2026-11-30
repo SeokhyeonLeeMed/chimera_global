@@ -57,7 +57,8 @@ export const VIEWPORTS: { w: number; h: number; fit?: boolean }[] = [
   { w: 1920, h: 1080 },
   { w: 2560, h: 1440 },
 ];
-const MODES = ["play", "speak", "sing", "bestiary", "beatbox"] as const;
+// chimera_global shows Play, Speak and Sing only
+const MODES = ["play", "speak", "sing"] as const;
 /** with `--plugin` and `--url` of the UI harness: the window sizes and modes the plugin has */
 const PLUGIN_VIEWPORTS: { w: number; h: number }[] = [
   { w: 1120, h: 800 }, // LAYOUT_MIN in crates/chimera-plugin/src/bridge.rs: a smaller window is this, zoomed out
@@ -335,7 +336,8 @@ async function main() {
   // WebGL for the 3D face: the GPU through Metal on a Mac; elsewhere SwiftShader, which draws on the
   // CPU (it took 6-15x the CPU time on an M4 for the same report, enough to stall the machine)
   const gl = process.platform === "darwin" ? ["--use-angle=metal", "--ignore-gpu-blocklist"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
-  const browser = await chromium.launch({ headless: true, args: ["--autoplay-policy=no-user-gesture-required", ...gl] });
+  // LINT_CHANNEL=chrome: an installed Chrome, where playwright-core has no browser of its own
+  const browser = await chromium.launch({ headless: true, ...(process.env.LINT_CHANNEL ? { channel: process.env.LINT_CHANNEL } : {}), args: ["--autoplay-policy=no-user-gesture-required", ...gl] });
   let errors = 0, warnings = 0, views = 0;
   for (const { w, h, fit } of viewports as { w: number; h: number; fit?: boolean }[]) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });

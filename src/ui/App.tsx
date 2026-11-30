@@ -8,7 +8,7 @@ import { Stroboscope } from "./components/Stroboscope.tsx";
 import { SpectrumView } from "./components/SpectrumView.tsx";
 import { VowelMap } from "./components/VowelMap.tsx";
 import { VoiceControls } from "./components/VoiceControls.tsx";
-import { Keys, MidiButton } from "./components/Keys.tsx";
+import { Keys, KeysTools } from "./components/Keys.tsx";
 import { ActionBar, PrimaryButton } from "./components/ActionBar.tsx";
 import { Segmented, Toggle } from "./components/Controls.tsx";
 import { Chip, Screen } from "./components/Screen.tsx";
@@ -72,8 +72,6 @@ function TopBar() {
                 { value: "play", label: "Play" },
                 { value: "speak", label: "Speak" },
                 { value: "sing", label: "Sing" },
-                { value: "bestiary", label: "Bestiary" },
-                { value: "beatbox", label: "Beatbox" },
               ]
         }
       />
@@ -90,12 +88,12 @@ function TopBar() {
           </span>
         ) : null}
         {!inPlugin && (
-          <a className="plugin-link" href="/plugin/" title="CHIMERA as a CLAP, VST3 and AU plugin for your DAW">
+          <a className="plugin-link" href="https://chimera.audio/plugin/" target="_blank" rel="noreferrer" title="CHIMERA as a CLAP, VST3 and AU plugin for your DAW (the original project's)">
             Plugin
           </a>
         )}
         {!inPlugin && (
-          <a className="repo-link" href="https://github.com/jamesondh/chimera-vocal-synth" target="_blank" rel="noreferrer" aria-label="Source code on GitHub" title="Source code on GitHub">
+          <a className="repo-link" href="https://github.com/jamesondh/chimera-vocal-synth" target="_blank" rel="noreferrer" aria-label="The original CHIMERA's source code on GitHub (MIT)" title="The original CHIMERA by Jameson Hodge, on GitHub (MIT). This page is a modified copy.">
             <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
               <path
                 fill="currentColor"
@@ -197,7 +195,7 @@ function PlayRight() {
       <Screen className="s-voice" title="Voice">
         <VoiceControls />
       </Screen>
-      <Screen className="s-keys" title="Keys" sub={`${Math.round(f0)} Hz`} tools={<MidiButton />}>
+      <Screen className="s-keys" title="Keys" sub={`${Math.round(f0)} Hz`} tools={<KeysTools />}>
         <Keys />
       </Screen>
     </div>
