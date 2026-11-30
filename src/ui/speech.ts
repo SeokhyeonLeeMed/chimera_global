@@ -13,6 +13,7 @@ import type { Gesture } from "../wasm/types.ts";
 import { ipaPhraseTexts } from "./skipped.ts";
 import { wordSpans, type WordSpan } from "./words.ts";
 import { readingLang, type TextLang } from "./langs.ts";
+import { spellNumbers } from "./numbers.ts";
 import { cjkSpeech, isCjk } from "./cjkSpeech.ts";
 import { hasJapanese, loadJapanese } from "./japanese.ts";
 
@@ -99,6 +100,8 @@ export function speakPhrases(phrases: { segments: Segment[]; intonation?: "state
 export async function speakText(text: string, o: { ipa: boolean; lang?: TextLang; body: BodyMix; rate: number; f0: number }): Promise<SpokenPlan | null> {
   if (!text.trim()) return null;
   const lang = o.ipa ? o.lang : readingLang(text, o.lang ?? "en");
+  // numbers in digits, as words of the language (not in IPA)
+  if (!o.ipa) text = spellNumbers(text, lang ?? "en");
   if (!o.ipa && isCjk(lang)) {
     // what the text's front ends need: the Mandarin lexicon for Han characters (Japanese reads
     // them as kanji), the Japanese reader for Japanese

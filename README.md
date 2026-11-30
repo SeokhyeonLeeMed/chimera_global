@@ -25,6 +25,13 @@ published at <https://seokhyeonleemed.github.io/chimera_global/>.** What it chan
   kana-only guesses fall back to the spelling), for Speak too. えい is long inside one kanji's reading
   (先生 お礼), not across two (毛糸 け+いと): which kanji read which えい is a table made from the
   Unicode Han Database (`tools/gen-ei-kanji.ts` → `src/ui/eiKanji.generated.ts`, Unicode License v3).
+- Numbers in digits are read in every language, in Speak and Sing (`src/ui/numbers.ts`; Sing had
+  dropped them, and Speak in Korean, Japanese and Chinese): Korean Sino-Korean or native by the
+  counter (3개 세 개, 20살 스무 살, 6월 유월), Japanese with each counter's sound changes (1本 いっぽん, 3本
+  さんぼん, 4時 よじ, 20歳 はたち, 3日 みっか), Chinese characters (2个 两个, 2026年 二零二六年, 百分之), English
+  years, ordinals, decimals, %, $ and the clock, Turkish yüzde and virgül. Japanese kanji numerals the
+  dictionary splits from their counter are read the same way (一人 ひとり, 二人 ふたり, 九時 くじ); words
+  it knows whole keep its reading (一人暮らし, 三日月), and 十分 is じゅうぶん.
 - English inside Korean, Japanese or Chinese text is read as English: a mostly English sentence as
   English speech (as EN says it), an English word inside a sentence with its own sounds, the English
   duration rules and its stressed syllable raised.

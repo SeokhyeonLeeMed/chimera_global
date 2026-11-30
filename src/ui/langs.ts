@@ -7,6 +7,7 @@
  */
 import { lyricsToSyllables, type Lang, type Syllable } from "../wasm/engine.ts";
 import { hasJapanese, toKana } from "./japanese.ts";
+import { spellNumbers } from "./numbers.ts";
 
 export type TextLang = "en" | "tr" | "ko" | "ja" | "zh";
 
@@ -42,6 +43,8 @@ export function readingLang(text: string, lang: TextLang): TextLang {
 
 /** Lyrics → sung syllables, Japanese kanji read as Japanese when the text is read as Japanese. */
 export function readLyrics(text: string, lang: TextLang): Syllable[] {
+  // numbers in digits, as words of the language (the front ends read only words)
+  text = spellNumbers(text, readingLang(text, lang));
   if (readingLang(text, lang) === "ja" && hasJapanese(text)) {
     const { kana, apart } = ownNotes(toKana(text, false));
     return joinMorae(lyricsToSyllables(kana, engineLang(lang)), kana, apart);

@@ -62,6 +62,10 @@ export function WhatsModified() {
                 <b>Long or not</b> is told by how the word is said, from the dictionary: 学校, 東京, お母さん and 行こう are long; 思う, いい, かわいい and 子牛 are not; えい is long inside one kanji's reading (先生,
                 綺麗, お礼) but not across two (毛糸 け+いと, 手入れ), which kanji read えい coming from Unicode's Unihan database. Speak uses the same judgement. Before the dictionary has loaded, the spelling decides.
               </li>
+              <li>
+                <b>Numbers</b> in digits are read in every language, in Speak and Sing (Sing used to drop them): Korean native numbers before counters (3개 세 개, 20살 스무 살), Japanese counters'
+                sound changes (1本 いっぽん, 4時 よじ, 20歳 はたち, 3日 みっか), Chinese 两 (2个 两个), English years and ordinals (1999, 21st). Japanese kanji numerals too: 一人 ひとり, 二人 ふたり, 九時 くじ.
+              </li>
               <li>English in Korean, Japanese or Chinese text is read as English: an English sentence as English speech, an English word inside a sentence with its own sounds and stress.</li>
               <li>With EN chosen, text that is mostly Hangul, kana or Chinese characters is read in its own language.</li>
             </ul>

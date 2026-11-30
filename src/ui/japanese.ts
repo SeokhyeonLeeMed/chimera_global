@@ -7,6 +7,7 @@
  */
 
 import { EI_KANJI } from "./eiKanji.generated.ts";
+import { JA_COUNTER_NAMES, KANJI_NUMERAL, jaCounted, jaInt, kanjiNumber } from "./numbers.ts";
 
 interface Token {
   surface_form: string;
@@ -170,8 +171,40 @@ export function toKana(text: string, spoken: boolean): string {
   let prev: Token | undefined;
   /** the vowel of the mora before, inside one word of the front end's */
   const state: { v: string | null; mora: string; kanji: boolean } = { v: null, mora: "", kanji: false };
-  for (const t of tokenizer.tokenize(text)) {
+  const toks = tokenizer.tokenize(text);
+  for (let ti = 0; ti < toks.length; ti++) {
+    const t = toks[ti];
     const s = t.surface_form;
+    // a kanji numeral the dictionary split from its counter (一 + 人, 九 + 時, 三 + 百 + 本): read with
+    // the counter's sound changes (ひとり, くじ, さんびゃっぽん). A word it knows whole keeps its reading
+    // (一人暮らし, 三日月, 一つ); 十分 alone is じゅうぶん, enough.
+    if (KANJI_NUMERAL.test(s)) {
+      let run = s;
+      while (ti + 1 < toks.length && KANJI_NUMERAL.test(toks[ti + 1].surface_form)) run += toks[++ti].surface_form;
+      const n = kanjiNumber(run);
+      if (n !== null) {
+        let rest = "";
+        for (let k = ti + 1; k < Math.min(toks.length, ti + 4); k++) rest += toks[k].surface_form;
+        let counter = JA_COUNTER_NAMES.find((c) => rest.startsWith(c)) ?? null;
+        // the counter must end where a token does
+        let take = 0;
+        if (counter) {
+          let len = 0;
+          while (len < counter.length && ti + 1 + take < toks.length) len += toks[ti + 1 + take++].surface_form.length;
+          if (len !== counter.length) counter = null;
+        }
+        const date = !!prev && /月$/.test(prev.surface_form);
+        const kana = run === "十" && counter === "分" ? "じゅうぶん" : counter ? jaCounted(n, counter, date) : jaInt(n);
+        if (counter) ti += take;
+        if (startsPhrase(t, prev) && out && !/\s$/.test(out)) {
+          out += " ";
+          state.v = null;
+        }
+        out += markLong(kana, undefined, spoken, { ei: () => false, short: false, edge: true, kanji: true }, state);
+        prev = t;
+        continue;
+      }
+    }
     if (!hasJapanese(s)) {
       // spaces, punctuation, Latin words and numbers pass through
       out += s;
