@@ -6,18 +6,17 @@ import kuromoji from "kuromoji";
 import { initEngine } from "./harness.ts";
 
 await initEngine();
-const { readLyrics } = await import("../src/ui/langs.ts");
+const { readLyrics, fitJoinedN } = await import("../src/ui/langs.ts");
 const { toKana, setJapaneseTokenizer } = await import("../src/ui/japanese.ts");
 
 /** the notes the lyrics are sung on, as their text */
 const notes = (text: string) => readLyrics(text, "ja").map((s) => s.text);
 
 describe("without the dictionary: the spelling rules, a syllable to a note", () => {
-  test("a long vowel, ん and っ join the mora before them; ` - ` still holds a syllable over more notes", () => {
+  test("a long vowel written in kana, ん and っ join the mora before them; ` - ` holds a syllable over more notes", () => {
     expect(notes("とうきょう")).toEqual(["とう", "きょう"]);
     expect(notes("がっこう")).toEqual(["がっ", "こう"]);
     expect(notes("かんぱい")).toEqual(["かん", "ぱ", "い"]);
-    expect(notes("ラーメン")).toEqual(["ラー", "メン"]);
     expect(notes("あっ")).toEqual(["あっ"]);
     const held = readLyrics("とう - きょう", "ja");
     expect(held.map((s) => s.text)).toEqual(["とう", "~", "きょう"]);
@@ -25,13 +24,36 @@ describe("without the dictionary: the spelling rules, a syllable to a note", () 
     expect(held[1].nucleus.ipa).toBe(held[0].nucleus.ipa); // とう's o goes on
   });
 
-  test("a hyphen in a word keeps the mora after it a note of its own", () => {
-    expect(notes("おも-う")).toEqual(["お", "も", "う"]);
-    expect(notes("か-ん")).toEqual(["か", "ん"]);
+  test("ー, and - or ~ written onto a word, hold the sound before them onto another note", () => {
+    expect(notes("ラーメン")).toEqual(["ラ", "ー", "メン"]);
+    expect(notes("あーー")).toEqual(["あ", "ー", "ー"]);
+    const held = readLyrics("とう-きょう", "ja");
+    expect(held.map((x) => x.text)).toEqual(["とう", "〜", "きょう"]);
+    expect(held[1].melisma).toBe(true);
+    expect(held[1].nucleus.ipa).toBe(held[0].nucleus.ipa);
+    expect(notes("とう--きょう")).toEqual(["とう", "〜", "〜", "きょう"]);
+    expect(notes("さくら-")).toEqual(["さ", "く", "ら", "〜"]);
+    // a vowel after a hold is read as written: も held, then う (not a long o)
+    const omou = readLyrics("おも-う", "ja");
+    expect(omou.map((x) => x.text)).toEqual(["お", "も", "〜", "う"]);
+    expect(omou[3].melisma).toBeFalsy();
+    // English keeps its hyphens
+    expect(notes("ti-ger")).toEqual(["ti", "ger"]);
   });
 
-  test("` - ` after ん or っ gives it a note of its own, the word read whole", () => {
+  test("a joined ん is a nasal long enough to hear: a share of its note in a tune", () => {
+    const kan = readLyrics("かんぱい", "ja");
+    expect(kan[0].coda[0].dur).toBeGreaterThanOrEqual(0.15); // was an 80 ms closing at the note's end
+    const notesOf = (bpm: number) => fitJoinedN(kan.map((syl) => ({ midi: 60, beats: 1, syl })), bpm)[0].syl.coda[0].dur!;
+    expect(notesOf(120)).toBeCloseTo(0.2, 5); // 40 % of a 0.5 s note
+    expect(notesOf(180)).toBeLessThan(0.15); // a fast note keeps its vowel
+    expect(notesOf(60)).toBe(0.3); // at most 0.3 s
+  });
+
+  test("- after ん or っ, written onto it or apart, gives it a note of its own, the word read whole", () => {
     expect(notes("かん - ")).toEqual(["か", "ん"]);
+    expect(notes("かん-ぱい")).toEqual(["か", "ん", "ぱ", "い"]);
+    expect(notes("かん--")).toEqual(["か", "ん", "〜"]);
     const kanpai = readLyrics("かん - ぱい", "ja");
     expect(kanpai.map((x) => x.text)).toEqual(["か", "ん", "ぱ", "い"]);
     expect(kanpai[1].nucleus.ipa).toBe("m"); // the hum of ん before p, as in かんぱい

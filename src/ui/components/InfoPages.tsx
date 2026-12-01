@@ -53,10 +53,9 @@ export function WhatsModified() {
                 needs them).
               </li>
               <li>
-                <b>Japanese is sung a syllable to a note</b>, not a mora to a note: a long vowel, ん and っ join the mora before them (とう, かん, がっ), and the い of a long えい glides on the same note (せい).
-                To hold a syllable over more notes, put <code>-</code> between words (とう - きょう); a hyphen inside a word gives the mora after it a note of its own (おも-う),
-                and <code>-</code> right after ん or っ gives it its own note (かん - ぱい, がっ - こう). Mandarin's 儿 already joined the
-                syllable before it (一点儿).
+                <b>Japanese is sung a syllable to a note</b>, not a mora to a note: a long vowel written in kana, ん and っ join the mora before them (とう, かん, がっ), and the い of a long えい
+                glides on the same note (せい). A joined ん is a hum long enough to hear, a share of its note. <code>ー</code>, and <code>-</code> with or without spaces, hold the sound before them onto
+                another note (ラ ー メン, とう-きょう); after ん or っ, <code>-</code> gives it its own note (かん-ぱい, がっ-こう). Mandarin's 儿 already joined the syllable before it (一点儿).
               </li>
               <li>
                 <b>Long or not</b> is told by how the word is said, from the dictionary: 学校, 東京, お母さん and 行こう are long; 思う, いい, かわいい and 子牛 are not; えい is long inside one kanji's reading (先生,

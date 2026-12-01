@@ -17,10 +17,12 @@ published at <https://seokhyeonleemed.github.io/chimera_global/>.** What it chan
   move along the range (C1–C7), a finger sliding across keys plays each one; the computer keyboard
   doesn't play it. Touch screens open on it. Where the wall has two columns (wider than 1100 px) it
   runs across the whole window under the head and the right column (`useWideKeys`), with bigger keys.
-- Japanese is sung a syllable to a note: a long vowel, ん and っ join the mora before them (とう, かん,
-  がっ) and the い of a long えい glides on the same note (せい); ` - ` between words holds a syllable
-  over more notes, a hyphen inside a word (おも-う) splits it, and ` - ` right after ん or っ gives it
-  a note of its own (かん - ぱい, がっ - こう; `joinMorae` in `src/ui/langs.ts`).
+- Japanese is sung a syllable to a note: a long vowel written in kana, ん and っ join the mora before
+  them (とう, かん, がっ) and the い of a long えい glides on the same note (せい). A joined ん is a nasal
+  of 40 % of its note (80-300 ms; `fitJoinedN`), not the 80 ms closing it was. ー, and - or ~ with or
+  without spaces, hold the sound before them onto another note (ラ ー メン, とう-きょう; a vowel after
+  the hold is read as written, おも-う), and - right after ん or っ gives it a note of its own
+  (かん-ぱい, がっ - こう; `holdMarks`, `ownNotes`, `joinMorae` in `src/ui/langs.ts`).
   Whether a vowel is long comes from the dictionary's pronunciation (学校 long, 思う いい 子牛 not;
   kana-only guesses fall back to the spelling), for Speak too. えい is long inside one kanji's reading
   (先生 お礼), not across two (毛糸 け+いと): which kanji read which えい is a table made from the

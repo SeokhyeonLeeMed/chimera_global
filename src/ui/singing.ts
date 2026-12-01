@@ -12,7 +12,7 @@ import { engine } from "../audio/AudioEngine.ts";
 import { inPlugin, setParam } from "../audio/pluginBridge.ts";
 import { g2p, zh } from "./speech.ts";
 import { hasHan, type Syllable } from "../wasm/engine.ts";
-import { isTextLang, readingLang, readLyrics, type TextLang } from "./langs.ts";
+import { fitJoinedN, isTextLang, readingLang, readLyrics, type TextLang } from "./langs.ts";
 import { hasJapanese, kanjiReady, loadJapanese } from "./japanese.ts";
 import { planSong, planNoteOn, planNoteOff, planMelisma } from "../wasm/engine.ts";
 import { EXHALE_LABEL } from "../wasm/engine.ts";
@@ -459,7 +459,8 @@ export async function playTune(id: string, body: BodyMix, ready?: () => Promise<
   if (!notes.length) return false;
   const bpm = tune.bpm * st.tempo;
   const t0 = 0.35;
-  const plan = planSong(notes, { body, bpm, t0, vibrato: st.vibrato });
+  // a joined Japanese ん gets its share of the note (src/ui/langs.ts)
+  const plan = planSong(fitJoinedN(notes, bpm), { body, bpm, t0, vibrato: st.vibrato });
   hooks.onStart?.();
   const beat = 60 / bpm;
   let t = t0;

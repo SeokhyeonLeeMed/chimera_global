@@ -32,7 +32,7 @@ describe("digits, spelled out", () => {
     expect(spellNumbers("1本 3本 6本 10本 100本 1000本", "ja")).toBe("いっぽん さんぼん ろっぽん じゅっぽん ひゃっぽん せんぼん");
     expect(spellNumbers("4時 7時 9時 4月 9月 20歳 8歳", "ja")).toBe("よじ しちじ くじ しがつ くがつ はたち はっさい");
     expect(spellNumbers("3月1日 1日 3日 14日 20日 1分 3分 10分", "ja")).toBe("さんがつついたち いちにち みっか じゅうよっか はつか いっぷん さんぷん じゅっぷん");
-    expect(spellNumbers("2026年 4円 50% 3階", "ja")).toBe("にせんにじゅうろくねん よえん ごじゅっぱーせんと さんがい");
+    expect(spellNumbers("2026年 4円 50% 3階", "ja")).toBe("にせんにじゅうろくねん よえん ごじゅっぱあせんと さんがい");
   });
 
   test("Chinese: characters, 两 before a measure word, years digit by digit", () => {

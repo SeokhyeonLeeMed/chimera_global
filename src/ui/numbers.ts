@@ -166,7 +166,7 @@ export function jaInt(n: number): string {
 
 /**
  * How a counter changes the number before it and itself. kind h (本 ほん: 1 いっぽん, 3 さんぼん, 6
- * ろっぽん), k (個: いっこ), s (冊: いっさつ, はっさつ), t (頭: いっとう), p (パーセント: いっぱーせんと),
+ * ろっぽん), k (個: いっこ), s (冊: いっさつ, はっさつ), t (頭: いっとう), p (パーセント: いっぱあせんと),
  * plain (枚: いちまい). `forms`: plain, after a voicing number (3, 千, 万), after っ. `four`, `seven`,
  * `nine`: the digit's reading before it when not the usual (時: よ, しち, く).
  */
@@ -191,7 +191,7 @@ export const JA_COUNTERS: Record<string, JaCounter> = {
   頭: T("とう"), 通: T("つう"), 着: T("ちゃく"), 点: T("てん"), 丁目: T("ちょうめ"),
   枚: P("まい"), 台: P("だい"), 番: P("ばん"), 度: P("ど"), 秒: P("びょう"), 位: P("い"), 倍: P("ばい"), 号: P("ごう"), 名: P("めい"), 行: P("ぎょう"), 部: P("ぶ"), 割: P("わり"), 等: P("とう"), 列: P("れつ"), 色: P("しょく"), 番目: P("ばんめ"),
   円: P("えん", { four: "よ" }), 年: P("ねん", { four: "よ" }), 時: P("じ", { four: "よ", seven: "しち", nine: "く" }), 時間: P("じかん", { four: "よ", seven: "しち", nine: "く" }), 月: P("がつ", { four: "し", seven: "しち", nine: "く" }),
-  "%": { kind: "p", forms: ["ぱーせんと"] }, "％": { kind: "p", forms: ["ぱーせんと"] },
+  "%": { kind: "p", forms: ["ぱあせんと"] }, "％": { kind: "p", forms: ["ぱあせんと"] },
 };
 const JA_TSU = ["", "ひとつ", "ふたつ", "みっつ", "よっつ", "いつつ", "むっつ", "ななつ", "やっつ", "ここのつ", "とお"];
 const JA_DAYS: Record<number, string> = { 2: "ふつか", 3: "みっか", 4: "よっか", 5: "いつか", 6: "むいか", 7: "なのか", 8: "ようか", 9: "ここのか", 10: "とおか", 14: "じゅうよっか", 20: "はつか", 24: "にじゅうよっか" };
@@ -332,7 +332,7 @@ export function spellNumbers(text: string, lang: TextLang): string {
       if (minus) said = "마이너스 " + said;
     } else if (l === "ja") {
       if (clock) said = jaCounted(n, "時") + " " + (+clock.slice(1) ? jaCounted(+clock.slice(1), "分") : "");
-      else if (frac) said = (n === 0 ? "れい" : jaInt(n)) + "てん" + each(frac, (d) => (d ? JA_ONES[d] : "ぜろ"), "") + (pct ? "ぱーせんと" : "");
+      else if (frac) said = (n === 0 ? "れい" : jaInt(n)) + "てん" + each(frac, (d) => (d ? JA_ONES[d] : "ぜろ"), "") + (pct ? "ぱあせんと" : "");
       else if (pct) said = jaCounted(n, "%");
       else {
         const counter = counterAfter(after, JA_COUNTER_NAMES);
